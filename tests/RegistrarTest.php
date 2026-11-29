@@ -535,10 +535,10 @@ final class RegistrarTest extends TestCase {
 		 * first init window ran under the version floor, so the name is
 		 * not in-process registered here either.
 		 */
-		self::assertFalse( Registrar::register( 'core/content-create', array( 'filter' => $filter ) ), 'Consumer filter returning false skips.' );
+		self::assertFalse( Registrar::register( 'core-experimental/content-create', array( 'filter' => $filter ) ), 'Consumer filter returning false skips.' );
 		self::assertCount( 1, $captured, 'The filter receives exactly the attempted ability.' );
-		self::assertSame( 'core/content-create', $captured[0][0] );
-		self::assertSame( Manifest::get( 'core/content-create' ), $captured[0][1], 'The filter receives the manifest entry.' );
+		self::assertSame( 'core-experimental/content-create', $captured[0][0] );
+		self::assertSame( Manifest::get( 'core-experimental/content-create' ), $captured[0][1], 'The filter receives the manifest entry.' );
 
 		/*
 		 * P7 core-skip precedence: on a host where core itself provides
@@ -723,7 +723,7 @@ final class RegistrarTest extends TestCase {
 		// category and the other registrations resolve without wrong-usage
 		// traffic on every environment.
 		self::assertTrue( wp_has_ability_category( 'content' ), 'P8: the manifest category is registered after the replayed window.' );
-		self::assertTrue( wp_has_ability( 'core/content-create' ), 'P8: the manifest abilities register in the replayed window.' );
+		self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'P8: the manifest abilities register in the replayed window.' );
 		self::reset_wrong_usage();
 		self::assert_no_wrong_usage();
 	}
@@ -784,7 +784,7 @@ final class RegistrarTest extends TestCase {
 			// Host-owned category source (see above): no manifest slug can
 			// witness the opt-out; assert the settled, silent state instead.
 			remove_filter( 'wordpress_abilities_declare_categories', '__return_false' );
-			self::assertTrue( wp_has_ability( 'core/content-create' ), 'P8: manifest abilities register where the host registers the categories themselves.' );
+			self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'P8: manifest abilities register where the host registers the categories themselves.' );
 			self::assert_no_wrong_usage( 'P8: the opted-out declaration is silent on a host whose own registrar provides the categories.' );
 		} else {
 			foreach ( $missing as $missing_slug ) {
@@ -812,11 +812,11 @@ final class RegistrarTest extends TestCase {
 
 			if ( wp_has_ability_category( 'content' ) ) {
 				self::assertTrue(
-					wp_has_ability( 'core/content-create' ),
+					wp_has_ability( 'core-experimental/content-create' ),
 					'P8: the abilities of host-provided categories register despite the opted-out declaration of another manifest category.'
 				);
 			} else {
-				self::assertFalse( wp_has_ability( 'core/content-create' ), 'P8: nothing registers when the host provides no manifest category.' );
+				self::assertFalse( wp_has_ability( 'core-experimental/content-create' ), 'P8: nothing registers when the host provides no manifest category.' );
 			}
 
 			// Restore the boot for the suites that read it after this class:
@@ -835,7 +835,7 @@ final class RegistrarTest extends TestCase {
 					sprintf( 'P8: restored — the package-declared %1$s category is declared again once the filter is removed.', $restored_slug )
 				);
 			}
-			self::assertTrue( wp_has_ability( 'core/content-create' ), 'P8: restored — the manifest abilities register again for the following suites.' );
+			self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'P8: restored — the manifest abilities register again for the following suites.' );
 
 			// The restored boot must have registered quietly from the Registrar's
 			// side: no Gate-8 rejection, no category complaints. Only the
@@ -923,7 +923,7 @@ final class RegistrarTest extends TestCase {
 		if ( array() === $missing ) {
 			// Host-provided categories (7.2+ core, or a consumer plugin): the
 			// late first contact is safe and silent.
-			self::assertTrue( wp_has_ability( 'core/content-create' ), 'P8: a late first contact registers where the host provides the manifest categories.' );
+			self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'P8: a late first contact registers where the host provides the manifest categories.' );
 			self::assert_no_wrong_usage( 'P8: a late first contact is silent where the host provides the manifest categories.' );
 		} else {
 			// At least one package-declared-only category: the abilities that
@@ -938,11 +938,11 @@ final class RegistrarTest extends TestCase {
 
 			if ( wp_has_ability_category( 'content' ) ) {
 				self::assertTrue(
-					wp_has_ability( 'core/content-create' ),
+					wp_has_ability( 'core-experimental/content-create' ),
 					'P8: the abilities of host-provided categories register despite the missing declaration of another manifest category.'
 				);
 			} else {
-				self::assertFalse( wp_has_ability( 'core/content-create' ), 'P8: nothing registers when the first contact is late on a host that provides no manifest category.' );
+				self::assertFalse( wp_has_ability( 'core-experimental/content-create' ), 'P8: nothing registers when the first contact is late on a host that provides no manifest category.' );
 			}
 
 			$messages = self::$wrong_usage['WordPress\Abilities\Registrar::try_register'] ?? array();
@@ -991,7 +991,7 @@ final class RegistrarTest extends TestCase {
 				sprintf( 'P8: restored — the package-declared %1$s category is declared again.', $restored_slug )
 			);
 		}
-		self::assertTrue( wp_has_ability( 'core/content-create' ), 'P8: restored — the manifest abilities register again for the following suites.' );
+		self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'P8: restored — the manifest abilities register again for the following suites.' );
 
 		$registrar_traffic = array_intersect_key(
 			self::$wrong_usage,
@@ -1130,7 +1130,7 @@ final class RegistrarTest extends TestCase {
 		$before = $hook ? count( $hook->callbacks[1] ?? array() ) : 0;
 
 		$vetoed = static function ( string $name ): bool {
-			return 'core/content-create' !== $name;
+			return 'core-experimental/content-create' !== $name;
 		};
 		Registrar::register_all( array( 'filter' => $vetoed ) );
 		Registrar::register( 'core/settings-get' );
@@ -1155,7 +1155,7 @@ final class RegistrarTest extends TestCase {
 				WP_Abilities_Registry::get_instance();
 			}
 		);
-		self::assertTrue( wp_has_ability( 'core/content-create' ), 'Restored: the manifest abilities register again for the following suites.' );
+		self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'Restored: the manifest abilities register again for the following suites.' );
 		self::reset_wrong_usage();
 	}
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Canonical WordPress abilities: `core/content-create` ability.
+ * Canonical WordPress abilities: `core-experimental/content-create` ability.
  *
  * Ported from WordPress/ai PR #1025 (https://github.com/WordPress/ai/pull/1025) by @jorgefilipecosta.
  *
@@ -13,7 +13,7 @@ namespace WordPress\Abilities\Content;
 use WP_Error;
 
 /**
- * Registers the `core/content-create` ability, which creates a post of a post type
+ * Registers the `core-experimental/content-create` ability, which creates a post of a post type
  * exposed to abilities. All logic is shared with the sibling write abilities in
  * {@see Abstract_Content_Write}, which this class only wires into the authoring
  * surface.
@@ -27,7 +27,7 @@ final class Content_Create extends Abstract_Content_Write {
 	 * @return string
 	 */
 	protected function ability_name(): string {
-		return 'core/content-create';
+		return 'core-experimental/content-create';
 	}
 
 	/**

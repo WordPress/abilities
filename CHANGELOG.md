@@ -34,6 +34,22 @@ the initial snapshot of the prototype.
   `core-experimental/` abilities keep the no-promises experimental tier;
   `core/` and `wordpress/` semantics are untouched.
 
+- **Breaking:** Moved the `core/content-*` write trio back from tier `stable`
+  to the experimental tier: `core/content-create`, `core/content-update`, and
+  `core/content-delete` became `core-experimental/content-create`,
+  `core-experimental/content-update`, and `core-experimental/content-delete`
+  ([issue #17](https://github.com/WordPress/abilities/issues/17); staging
+  decision per [PR #33](https://github.com/WordPress/abilities/pull/33)). The
+  core proposal ([Trac #66706](https://core.trac.wordpress.org/ticket/66706),
+  WordPress/wordpress-develop PR #16028) is still in review with the shape
+  still moving, so the trio incubates until it lands in core — when the
+  canonical `core/` versions sync back, superseding the experimental copies.
+  Per the rename protocol (NAME-LIFECYCLE.md) the manifest entries record the
+  previous `core/` names under `renamed_from` (stamped into each ability's
+  `meta.renamed_from`); the `core/` names shipped by the 0.1.0 release stop
+  working with the release carrying this change, and no alias period is
+  offered.
+
 ### Added
 
 - Repository scaffold and tooling: Composer contract for `wordpress/abilities`

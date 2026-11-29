@@ -1,6 +1,6 @@
 <?php
 /**
- * Canonical WordPress abilities: `core/content-update` ability.
+ * Canonical WordPress abilities: `core-experimental/content-update` ability.
  *
  * Ported from WordPress/ai PR #1025 (https://github.com/WordPress/ai/pull/1025) by @jorgefilipecosta.
  *
@@ -13,7 +13,7 @@ namespace WordPress\Abilities\Content;
 use WP_Error;
 
 /**
- * Registers the `core/content-update` ability, which updates a post by ID. All logic
+ * Registers the `core-experimental/content-update` ability, which updates a post by ID. All logic
  * is shared with the sibling write abilities in {@see Abstract_Content_Write}, which
  * this class only wires into the authoring surface.
  *
@@ -26,7 +26,7 @@ final class Content_Update extends Abstract_Content_Write {
 	 * @return string
 	 */
 	protected function ability_name(): string {
-		return 'core/content-update';
+		return 'core-experimental/content-update';
 	}
 
 	/**

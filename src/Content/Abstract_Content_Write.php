@@ -7,8 +7,13 @@
  * The helpers shared with `core/content-query` (read permission, post and author
  * lookup, field projection, post rendering) are extracted verbatim from this
  * package's Content_Query port of core's WP_Abilities_Content, with `private`
- * relaxed to `protected` so the write ability subclasses reuse them. The write
- * logic itself (create, update, delete) is a faithful port of the PR, with the
+ * relaxed to `protected` so the write ability subclasses reuse them. Upstream
+ * names the abilities `core/content-create`, `core/content-update`, and
+ * `core/content-delete`: while the core proposal (Trac #66706 /
+ * WordPress/wordpress-develop PR #16028) is in review, this package ships
+ * them under the experimental tier's `core-experimental/` prefix (see
+ * NAME-LIFECYCLE.md). The write logic itself (create, update, delete) is a
+ * faithful port of the PR, with the
  * settled divergences of the port plan: this package's dotted field paths
  * (`title.raw`, `content.raw`, `excerpt.raw`, `author.slug`, `date.local`,
  * `date.gmt`) everywhere the PR uses its flat renamed ones, the `default` text
@@ -33,14 +38,14 @@ use WP_User;
 use WordPress\Abilities\Abstract_Core_Ability;
 
 /**
- * Shared base for the `core/content-create`, `core/content-update`, and
- * `core/content-delete` abilities.
+ * Shared base for the `core-experimental/content-create`, `core-experimental/content-update`, and
+ * `core-experimental/content-delete` abilities.
  *
  * Holds everything the three write abilities share: the post field definitions
  * and projection of `core/content-query` (so a post can be read and written back
  * unchanged), the permission and execute callbacks of each ability, and the
  * input schema builders. Only the Abilities API calls the callbacks: callers go
- * through the registry, such as `wp_get_ability( 'core/content-create' )->execute()`,
+ * through the registry, such as `wp_get_ability( 'core-experimental/content-create' )->execute()`,
  * which validates the input and checks permissions before running them.
  *
  * @package WordPress\Abilities
@@ -888,7 +893,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Permission callback for the `core/content-create` ability.
+	 * Permission callback for the `core-experimental/content-create` ability.
 	 *
 	 * The current user must be able to create posts of the requested post type. The rest
 	 * of the input is checked during execution.
@@ -912,7 +917,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Permission callback for the `core/content-update` ability.
+	 * Permission callback for the `core-experimental/content-update` ability.
 	 *
 	 * The post must exist in an exposed post type (and match the `type` guard when
 	 * given), and the current user must be able to edit it. The rest of the input is
@@ -937,7 +942,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Permission callback for the `core/content-delete` ability.
+	 * Permission callback for the `core-experimental/content-delete` ability.
 	 *
 	 * The post must exist in an exposed post type (and match the `type` guard when
 	 * given), and the current user must be able to delete it. As in `core/content-query`,
@@ -1137,7 +1142,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Executes the `core/content-create` ability.
+	 * Executes the `core-experimental/content-create` ability.
 	 *
 	 * {@see WP_Ability::execute()} always runs {@see self::check_create_permission()} first,
 	 * so this re-validates the post type lookup and leaves the rest of the input to
@@ -1158,7 +1163,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Executes the `core/content-update` ability.
+	 * Executes the `core-experimental/content-update` ability.
 	 *
 	 * {@see WP_Ability::execute()} always runs {@see self::check_update_permission()} first,
 	 * so this re-validates the post lookup and leaves the rest of the input to
@@ -1265,7 +1270,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Executes the `core/content-delete` ability.
+	 * Executes the `core-experimental/content-delete` ability.
 	 *
 	 * {@see WP_Ability::execute()} always runs {@see self::check_delete_permission()} first;
 	 * this re-validates the lookup and, because the operation is destructive, checks the
@@ -1396,7 +1401,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Builds the input schema for the `core/content-create` ability.
+	 * Builds the input schema for the `core-experimental/content-create` ability.
 	 *
 	 * `additionalProperties: false` rejects unknown fields instead of dropping them, so e.g.
 	 * passing an `id` fails validation instead of silently creating a new post.
@@ -1424,14 +1429,14 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Builds the input schema for the `core/content-update` ability from the create schema.
+	 * Builds the input schema for the `core-experimental/content-update` ability from the create schema.
 	 *
 	 * The post is identified by `id`, and `type` becomes an optional guard. The status
 	 * keeps the create schema's enum, so clients can see and check the statuses that can be
 	 * set. A post with an internal status, such as `trash`, keeps it when the status is left
 	 * out; validation rejects that status before execution, even when it is the current one.
 	 *
-	 * @param array<string, mixed> $create_schema The input schema of the `core/content-create` ability.
+	 * @param array<string, mixed> $create_schema The input schema of the `core-experimental/content-create` ability.
 	 * @return array<string, mixed> The input JSON Schema.
 	 */
 	protected function get_content_update_input_schema( array $create_schema ): array {
@@ -1455,7 +1460,7 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Builds the input schema for the `core/content-delete` ability.
+	 * Builds the input schema for the `core-experimental/content-delete` ability.
 	 *
 	 * @param list<string> $post_types Exposed post type names.
 	 * @return array<string, mixed> The input JSON Schema.
