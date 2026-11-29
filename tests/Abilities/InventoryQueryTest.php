@@ -55,7 +55,7 @@ final class InventoryQueryTest extends TestCase {
 	 * @return WP_Ability
 	 */
 	private function ability( string $collection ): WP_Ability {
-		$ability = wp_get_ability( 'wp/' . $collection . '-query' );
+		$ability = wp_get_ability( 'core-experimental/' . $collection . '-query' );
 		self::assertInstanceOf( WP_Ability::class, $ability );
 		return $ability;
 	}
@@ -98,6 +98,7 @@ final class InventoryQueryTest extends TestCase {
 			'plugins' => 'plugin',
 			'themes'  => 'stylesheet',
 		) as $collection => $id ) {
+			self::assertFalse( WP_Abilities_Registry::get_instance()->is_registered( 'wp/' . $collection . '-query' ) );
 			$ability = $this->ability( $collection );
 			$input   = $ability->get_input_schema();
 			$output  = $ability->get_output_schema();

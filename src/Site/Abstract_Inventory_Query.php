@@ -30,7 +30,7 @@ abstract class Abstract_Inventory_Query extends Abstract_Core_Ability {
 
 	/** @inheritDoc */
 	protected function ability_name(): string {
-		return 'wp/' . static::COLLECTION . '-query';
+		return 'core-experimental/' . static::COLLECTION . '-query';
 	}
 
 	/** @inheritDoc */
