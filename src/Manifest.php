@@ -91,18 +91,10 @@ final class Manifest {
 			 * Tier: experimental, incubating under the `core-experimental/`
 			 * prefix. Unlike the other incubating ports, the trio has already
 			 * spent time one tier up: the package carried it under tier
-			 * stable and the core/ prefix from the 0.1.0 release, per §7.2's
-			 * "a core/ name is adopted at proposal filing" rule. The core
-			 * proposal (WordPress/ai PR #1025, carried on to Trac #66706 and
-			 * WordPress/wordpress-develop PR #16028) is still in review with
-			 * changes requested and a shape still moving (permission
-			 * callbacks, error codes, slug/date validation), so PR #33's
-			 * staging follow-up returns the trio to incubation until it lands
-			 * in a WordPress release (issue #17: the core-experimental staging
-			 * decision). `core_since` stays null and the entries flip to
-			 * tier `core`, synced from the landed core version, when it
-			 * ships; `renamed_from` records the core/ names the 0.1.0 release
-			 * carried, which stop working with the release carrying this move.
+			 * stable and the core/ prefix from the 0.1.0 release. They were
+			 * returned to experimental in #33 pending finalization of the 
+			 * canonical forms in a WordPress release . `renamed_from` records
+			 * the core/ names the 0.1.0 release carried.
 			 */
 			'core-experimental/content-create'  => array(
 				'name'           => 'core-experimental/content-create',
