@@ -23,6 +23,7 @@ jobs:
   phpcs:
     name: WPCS (WordPress-Core ruleset)
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -42,6 +43,7 @@ jobs:
   phpstan:
     name: PHPStan (with phpstan-wordpress)
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -61,6 +63,7 @@ jobs:
   verify-manifest:
     name: Verify manifest rules (bin/verify-manifest.php)
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -84,6 +87,7 @@ jobs:
   coreify:
     name: coreify round-trip (tools/coreify.php --check)
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -105,6 +109,7 @@ jobs:
   phpunit:
     name: "PHPUnit (wp-env: ${{ matrix.wp }})"
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
