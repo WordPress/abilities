@@ -92,7 +92,7 @@ final class Manifest {
 			 * prefix. Unlike the other incubating ports, the trio has already
 			 * spent time one tier up: the package carried it under tier
 			 * stable and the core/ prefix from the 0.1.0 release. They were
-			 * returned to experimental in #33 pending finalization of the 
+			 * returned to experimental in #33 pending finalization of the
 			 * canonical forms in a WordPress release . `renamed_from` records
 			 * the core/ names the 0.1.0 release carried.
 			 */
