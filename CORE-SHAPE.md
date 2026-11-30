@@ -3015,54 +3015,63 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 ## Comment abilities
 
-These proposals cover reader comments on posts whose type opts into `show_in_abilities`. WordPress also stores editorial notes, reactions, pingbacks and trackbacks as comments. These three abilities accept ordinary reader comments only, including legacy rows with an empty comment type.
-
-All three use the same comment fields. The default selection is `id, post, parent, author.name, date, content.rendered, status`. An omitted or empty `fields` selects the defaults. An explicit selection always includes `id`, including on writes. Selecting `content` requests both subfields. Return `content.raw` only to callers allowed to edit the comment. Omit an object when none of its selected subfields can be returned. `date.site` and `date.gmt` express the creation time with a UTC offset, or `null` when the date is unavailable. A guest author has `author.id` of `0`. Author email and IP address are outside this proposal.
-
 ### `core/comments-query`
 
-An ID lookup uses the same filters and response shape as a collection. Filters combine with AND, and values within `ids` or `status` combine with OR. `where.post` selects one post, `where.parent` selects direct replies, and a parent of `0` selects top-level comments. Omitting `where.status` selects approved comments, including for an ID lookup.
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `where.type` defaults to `comment`. This selects reader comments on posts whose type opts into `show_in_abilities`, including older comments stored with an empty type. It excludes editorial notes, reactions, pingbacks and trackbacks.
+- `where.status` defaults to `approved` for a list. With `where.ids`, it defaults to all statuses. Each result must be readable by the caller. A signed-in reader can look up their own held reply on a post they can read.
+- `author.name` is the name stored with the comment (`author_name` in REST). Guest authors have an `author.id` of `0`, and their name may be empty.
+- The query has no `where.author` filter or `author.slug` field. Author email and IP address are private.
 
-Readers can query approved comments on posts they can read, subject to the post's visibility and password protection. Requesting any of `hold`, `spam` or `trash` requires `moderate_comments` and the caller must be allowed to read each returned comment. Apply the same type and visibility rules to items and totals before paginating. An unknown, unreadable or non-reader comment ID contributes no row or count.
-
-Order by comment date (GMT), newest first, then by descending ID for ties. Pages start at 1. The default page size is 10, or 100 for an explicit list of IDs. An empty match returns an empty list and zero totals. A page beyond the last page of a nonempty result returns a 404.
-
-**Look up a comment by ID**
+**Example 1:** the reader looks up their held reply by ID with chosen fields
 
 ```jsonc
 // Input
-{ "where": { "ids": [ 71 ] }, "fields": [ "content.rendered" ] }
+{ "where": { "ids": [ 74 ] }, "fields": [ "content.rendered", "status" ] }
+
 // Output
 {
-  "items": [ { "id": 71, "content": { "rendered": "<p>Is the meeting on Monday?</p>" } } ],
+  "items": [ { "id": 74, "content": { "rendered": "<p>The meeting is on Mondya.</p>" }, "status": "hold" } ],
   "pagination": { "total": 1, "total_pages": 1 }
 }
 ```
 
-**Read direct replies to comment 71**
+**Example 2:** direct replies to comment 71, one per page, with the default fields
 
 ```jsonc
 // Input
 {
   "where": { "post": 42, "parent": 71 },
-  "pagination": { "per_page": 1 },
-  "fields": [ "parent", "author.name" ]
+  "pagination": { "per_page": 1 }
 }
+
 // Output
 {
-  "items": [ { "id": 73, "parent": 71, "author": { "name": "Maya" } } ],
+  "items": [
+    {
+      "id": 73,
+      "type": "comment",
+      "post": 42,
+      "parent": 71,
+      "author": { "name": "Maya" },
+      "date": { "site": "2026-11-20T10:00:00+01:00", "gmt": "2026-11-20T09:00:00+00:00" },
+      "content": { "rendered": "<p>Monday works for me.</p>" },
+      "status": "approved"
+    }
+  ],
   "pagination": { "total": 2, "total_pages": 2 }
 }
 ```
 
-**A subscriber asks for the moderation queue**
+**Example 3:** a subscriber asking for held comments
 
 ```jsonc
 // Input
 { "where": { "status": [ "hold" ] } }
+
 // Error
 {
-  "code": "comment_cannot_filter_by_status",
+  "code": "comments_cannot_filter_by_status",
   "message": "Sorry, you are not allowed to filter comments by this status.",
   "data": { "status": 403 }
 }
@@ -3074,12 +3083,14 @@ Order by comment date (GMT), newest first, then by descending ID for ties. Pages
 ```json
 {
   "type": "object",
+  "default": {},
   "additionalProperties": false,
   "properties": {
     "where": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
         "ids": {
           "type": "array",
           "uniqueItems": true,
@@ -3104,6 +3115,7 @@ Order by comment date (GMT), newest first, then by descending ID for ties. Pages
         "type": "string",
         "enum": [
           "id",
+          "type",
           "post",
           "parent",
           "author",
@@ -3150,6 +3162,7 @@ Order by comment date (GMT), newest first, then by descending ID for ties. Pages
         "required": [ "id" ],
         "properties": {
           "id": { "type": "integer", "minimum": 1 },
+          "type": { "type": "string" },
           "post": { "type": "integer", "minimum": 1 },
           "parent": { "type": "integer", "minimum": 0 },
           "author": {
@@ -3188,11 +3201,12 @@ Order by comment date (GMT), newest first, then by descending ID for ties. Pages
 
 ### `core/comment-create`
 
-Create a reader comment as the signed-in user. The post must accept reader comments from that user under the normal WordPress discussion rules, including post visibility, password protection and open comments. A positive `data.parent` identifies a readable reader comment on the same post. Omit it or pass `0` for a top-level comment. Reject an invalid parent before inserting anything.
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `data.type` defaults to `comment`. A signed-in user can add a reader comment to a post that accepts their comments and whose type opts into `show_in_abilities`.
+- Set `data.parent` to a readable reader comment on the same post. Omit it or pass `0` for a top-level comment.
+- WordPress filters the text, rejects empty content and applies its usual duplicate and flood checks. It sets the author and moderation status.
 
-`data.content` is the comment text. Apply the usual WordPress comment filters and reject empty content after sanitizing. WordPress assigns the author and determines moderation status. Return the stored status when selected, including `hold` for a queued comment. Duplicate and flood checks still apply. A repeated create can return a duplicate-comment error.
-
-**Reply on a site that queues the comment for moderation**
+**Example 1:** a reply queued for moderation
 
 ```jsonc
 // Input
@@ -3200,18 +3214,20 @@ Create a reader comment as the signed-in user. The post must accept reader comme
   "data": { "post": 42, "parent": 71, "content": "The meeting is on Mondya." },
   "fields": [ "post", "parent", "status" ]
 }
+
 // Output
 { "id": 74, "post": 42, "parent": 71, "status": "hold" }
 ```
 
-**Reply after comments have closed**
+**Example 2:** a reply after comments have closed
 
 ```jsonc
 // Input
 { "data": { "post": 42, "parent": 71, "content": "Has the time changed?" } }
+
 // Error
 {
-  "code": "rest_comment_closed",
+  "code": "comment_closed",
   "message": "Sorry, comments are closed for this item.",
   "data": { "status": 403 }
 }
@@ -3231,6 +3247,7 @@ Create a reader comment as the signed-in user. The post must accept reader comme
       "additionalProperties": false,
       "required": [ "post", "content" ],
       "properties": {
+        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
         "post": { "type": "integer", "minimum": 1 },
         "parent": { "type": "integer", "minimum": 0 },
         "content": { "type": "string", "minLength": 1 }
@@ -3243,6 +3260,7 @@ Create a reader comment as the signed-in user. The post must accept reader comme
         "type": "string",
         "enum": [
           "id",
+          "type",
           "post",
           "parent",
           "author",
@@ -3274,6 +3292,7 @@ Create a reader comment as the signed-in user. The post must accept reader comme
   "required": [ "id" ],
   "properties": {
     "id": { "type": "integer", "minimum": 1 },
+    "type": { "type": "string" },
     "post": { "type": "integer", "minimum": 1 },
     "parent": { "type": "integer", "minimum": 0 },
     "author": {
@@ -3303,11 +3322,11 @@ Create a reader comment as the signed-in user. The post must accept reader comme
 
 ### `core/comment-update`
 
-Edit the text of an approved or pending reader comment. The caller must be signed in, able to read its post, and allowed to edit the comment under Core's ordinary comment rules (`moderate_comments` or `edit_comment` for that ID). Authorship alone does not grant edit access. Apply the same content checks as on create.
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `where.type` defaults to `comment`. The caller must be able to read the post and edit the reader comment. The same rule applies in every moderation status.
+- Only `data.content` can change. Repeating the correction leaves the same text in place. The author, post, parent and moderation status stay the same.
 
-Only `data.content` can be changed. The comment keeps its author, post, parent and moderation status. Repeating the same correction succeeds with the same stored text and status. An ID belonging to an editorial note or another excluded type gets the same not-found response as a nonexistent ID.
-
-**Correct a typo while the reply is still in moderation**
+**Example 1:** correcting a typo in a held reply
 
 ```jsonc
 // Input
@@ -3316,15 +3335,17 @@ Only `data.content` can be changed. The comment keeps its author, post, parent a
   "data": { "content": "The meeting is on Monday." },
   "fields": [ "content.raw", "status" ]
 }
+
 // Output
 { "id": 74, "content": { "raw": "The meeting is on Monday." }, "status": "hold" }
 ```
 
-**Edit an ID that is not a reader comment**
+**Example 2:** an ID that belongs to an editorial note
 
 ```jsonc
 // Input
 { "where": { "id": 90 }, "data": { "content": "Corrected text." } }
+
 // Error
 {
   "code": "comment_not_found",
@@ -3346,12 +3367,15 @@ Only `data.content` can be changed. The comment keeps its author, post, parent a
       "type": "object",
       "additionalProperties": false,
       "required": [ "id" ],
-      "properties": { "id": { "type": "integer", "minimum": 1 } }
+      "properties": {
+        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
+        "id": { "type": "integer", "minimum": 1 }
+      }
     },
     "data": {
       "type": "object",
       "additionalProperties": false,
-      "required": [ "content" ],
+      "minProperties": 1,
       "properties": { "content": { "type": "string", "minLength": 1 } }
     },
     "fields": {
@@ -3361,6 +3385,7 @@ Only `data.content` can be changed. The comment keeps its author, post, parent a
         "type": "string",
         "enum": [
           "id",
+          "type",
           "post",
           "parent",
           "author",
@@ -3392,6 +3417,7 @@ Only `data.content` can be changed. The comment keeps its author, post, parent a
   "required": [ "id" ],
   "properties": {
     "id": { "type": "integer", "minimum": 1 },
+    "type": { "type": "string" },
     "post": { "type": "integer", "minimum": 1 },
     "parent": { "type": "integer", "minimum": 0 },
     "author": {
