@@ -3090,7 +3090,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
+        "type": { "type": "string", "enum": [ "comment" ] },
         "ids": {
           "type": "array",
           "uniqueItems": true,
@@ -3247,7 +3247,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "additionalProperties": false,
       "required": [ "post", "content" ],
       "properties": {
-        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
+        "type": { "type": "string", "enum": [ "comment" ] },
         "post": { "type": "integer", "minimum": 1 },
         "parent": { "type": "integer", "minimum": 0 },
         "content": { "type": "string", "minLength": 1 }
@@ -3368,7 +3368,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "additionalProperties": false,
       "required": [ "id" ],
       "properties": {
-        "type": { "type": "string", "enum": [ "comment" ], "default": "comment" },
+        "type": { "type": "string", "enum": [ "comment" ] },
         "id": { "type": "integer", "minimum": 1 }
       }
     },
