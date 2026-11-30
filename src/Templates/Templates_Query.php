@@ -5,7 +5,7 @@
  * Ported from WordPress/ai PR #1309 (https://github.com/WordPress/ai/pull/1309),
  * on this package's Abstract_Core_Ability authoring surface. The PR's
  * `core/templates-query` name is not copied: the ability ships under the
- * experimental tier name `wp/templates-query` (see NAME-LIFECYCLE.md; the
+ * experimental tier name `core-experimental/templates-query` (see NAME-LIFECYCLE.md; the
  * name-lifecycle rule carries no aliases). Everything else mirrors the PR as
  * written: label, description, schemas, annotations, and the
  * `edit_theme_options` capability floor.
@@ -13,7 +13,7 @@
  * The registration entry points of the PR (its init()/register() wiring and
  * the stand-down when a copy is already registered) are not ported:
  * registration is owned by the package's Registrar. The PR's `public` meta
- * flag is replaced by `mcp.public`, as on the package's other `wp/` read
+ * flag is replaced by `mcp.public`, as on the package's other `core-experimental/` read
  * abilities. No plugin helpers, no experiment flags, no AI plumbing: the
  * class is core-landing-ready and self-contained.
  *
@@ -28,7 +28,7 @@ use WP_Block_Template;
 use WordPress\Abilities\Abstract_Core_Ability;
 
 /**
- * Registers the read-only `wp/templates-query` ability. It reports whether the active
+ * Registers the read-only `core-experimental/templates-query` ability. It reports whether the active
  * theme is a block theme, and lists the block templates the site has for that theme:
  * where each one comes from, and whether the theme ships it as a file.
  *
@@ -55,7 +55,7 @@ final class Templates_Query extends Abstract_Core_Ability {
 	 * @return string
 	 */
 	protected function ability_name(): string {
-		return 'wp/templates-query';
+		return 'core-experimental/templates-query';
 	}
 
 	/**
@@ -187,7 +187,7 @@ final class Templates_Query extends Abstract_Core_Ability {
 	}
 
 	/**
-	 * Executes the `wp/templates-query` ability.
+	 * Executes the `core-experimental/templates-query` ability.
 	 *
 	 * @return array{block_theme: bool, theme: string, templates: list<array{slug: string, title: string, source: string, has_theme_file: bool}>} The theme and its templates.
 	 */

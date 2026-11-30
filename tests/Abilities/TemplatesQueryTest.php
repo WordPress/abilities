@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: `wp/templates-query` (port of WordPress/ai PR #1309's templates tests, on this
+ * Tests: `core-experimental/templates-query` (port of WordPress/ai PR #1309's templates tests, on this
  * package's per-ability contract shape).
  *
  * Runs under both wp-env matrix environments: trunk (7.2-dev) and stable. The `wp/` name
@@ -25,14 +25,14 @@ use WordPress\Abilities\Registrar;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
- * Per-ability contract tests for `wp/templates-query`.
+ * Per-ability contract tests for `core-experimental/templates-query`.
  */
 final class TemplatesQueryTest extends TestCase {
 
 	/**
 	 * The ability name.
 	 */
-	private const ABILITY = 'wp/templates-query';
+	private const ABILITY = 'core-experimental/templates-query';
 
 	/**
 	 * The fixture block theme.
@@ -124,7 +124,7 @@ final class TemplatesQueryTest extends TestCase {
 	}
 
 	/**
-	 * The registered `wp/templates-query` instance.
+	 * The registered `core-experimental/templates-query` instance.
 	 */
 	private function get_registered(): WP_Ability {
 		$ability = WP_Abilities_Registry::get_instance()->get_registered( self::ABILITY );
@@ -215,7 +215,7 @@ final class TemplatesQueryTest extends TestCase {
 	/**
 	 * Registered exactly once, with the PR's annotations and the experimental provenance.
 	 *
-	 * The `wp/` name is never core-provided, so the package copy registers on both
+	 * The `core-experimental/` name is never core-provided, so the package copy registers on both
 	 * environments and the provenance does not branch.
 	 */
 	public function test_registered_once_with_annotations_and_provenance(): void {
