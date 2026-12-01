@@ -1647,35 +1647,53 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 ### `core/user-delete`
 
-- `reassign` is required: the ID of the user who takes over the deleted user's content, or `false` to reassign nothing. Send `false` too when the user has no content. `true` is rejected.
+- `reassign` is required: the ID of the user who takes over the deleted user's content, or `null` to reassign nothing. Send `null` too when the user has no content. `false`, `0` and an empty string are rejected.
 - With a user ID, every post of the deleted user, of any post type, moves to that user, and so do their links.
-- With `false`, the user's content is deleted with the account, as "Delete all content" does on the Users screen:
+- With `null`, the user's content is deleted with the account, as "Delete all content" does on the Users screen:
   - Posts and pages go to the trash. One that is already in the trash is deleted permanently, and so are all of them on a site with the trash turned off.
   - Media and posts of other post types are deleted permanently. Media goes to the trash only where `MEDIA_TRASH` is on.
   - Links are deleted.
   - Posts of a post type that is not deleted with its author, such as patterns, stay as they are.
-- On multisite the user is removed from the current site instead, as "Remove" does on the site's Users screen: `outcome` is `removed` and the account stays in the network. There, `reassign: false` leaves the user's content in place; a user ID still reassigns it.
+- On multisite the user is removed from the current site instead, as "Remove" does on the site's Users screen: `outcome` is `removed` and the account stays in the network. There, `reassign: null` leaves the user's content in place; a user ID still reassigns it.
+- `permanent` is required and has to name what the site does, so a caller who asks for a final delete never gets a removal. On a single site it must be `true`: users have no trash, so the delete cannot be undone, and `false` answers `user_trash_not_supported` with status 501. On multisite it must be `false`, and `true` answers `user_delete_not_supported` with status 501, because the account cannot be deleted there.
 - `idempotent` is `false`: once the user is deleted or removed, the same call answers `user_not_found` with status 404. So the REST method is `POST`, with the input in the body.
 
 **Example 1:** deleting a user and handing their posts to user 7
 
 ```jsonc
 // Input
-{ "where": { "id": 42 }, "reassign": 7 }
+{ "where": { "id": 42 }, "reassign": 7, "permanent": true }
 
 // Over REST
 // POST /wp-json/wp-abilities/v1/abilities/core/user-delete/run
-{ "input": { "where": { "id": 42 }, "reassign": 7 } }
+{ "input": { "where": { "id": 42 }, "reassign": 7, "permanent": true } }
 
 // Output
 { "outcome": "deleted" }
 ```
 
-**Example 2:** the same call on a multisite network
+**Example 2:** removing the same user from a site of a multisite network
 
 ```jsonc
+// Input
+{ "where": { "id": 42 }, "reassign": 7, "permanent": false }
+
 // Output
 { "outcome": "removed" }
+```
+
+**Example 3:** the call of example 2 on a single site, where a user cannot be trashed
+
+```jsonc
+// Input
+{ "where": { "id": 42 }, "reassign": 7, "permanent": false }
+
+// Error
+{
+  "code": "user_trash_not_supported",
+  "message": "Users do not support trashing. Set \"permanent\" to true to delete the user.",
+  "data": { "status": 501 }
+}
 ```
 
 <details>
@@ -1685,7 +1703,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [ "where", "reassign" ],
+  "required": [ "where", "reassign", "permanent" ],
   "properties": {
     "where": {
       "type": "object",
@@ -1693,7 +1711,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "required": [ "id" ],
       "properties": { "id": { "type": "integer", "minimum": 1 } }
     },
-    "reassign": { "type": [ "integer", "boolean" ], "minimum": 1 }
+    "reassign":  { "type": [ "integer", "null" ], "minimum": 1 },
+    "permanent": { "type": "boolean" }
   }
 }
 ```
