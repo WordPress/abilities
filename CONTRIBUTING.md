@@ -151,6 +151,7 @@ This issue is for tracking changes for the X.Y.Z release.  Target release date: 
 
 ## Post-release steps
 
+- [ ] Packagist: Verify [packagist.org/packages/wordpress/abilities](https://packagist.org/packages/wordpress/abilities) shows the new version. The listing auto-updates from the GitHub tag; if stale after a few minutes, click **Update** on the package page.
 - [ ] Close milestone: Edit the [milestone](https://github.com/WordPress/abilities/milestone/#) with release date (in the `Due date (optional)` field) and link to GitHub release (in the `Description field`), then close the milestone.
 - [ ] Punt incomplete items: If any open issues or PRs which were milestoned for `X.Y.Z` do not make it into the release, update their milestone to `X.Y.Z+1`, `X.Y+1.0`, `X+1.0.0` or `Future Release`.
 - [ ] Announce: Publish release announcement post on Make/AI, cross-posting to Make/Core and Make/Test ([example](https://make.wordpress.org/ai/2025/11/27/announcing-the-ai-experiments-plugin-v0-1-0/)).
