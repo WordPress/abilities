@@ -930,7 +930,6 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 {
   "type": "object",
   "default": {},
-  "additionalProperties": false,
   "properties": {
     "group": { "type": "string", "enum": [ "general", "writing", "reading", "discussion" ] },
     "fields": {
@@ -946,7 +945,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
         ]
       }
     }
-  }
+  },
+  "additionalProperties": false
 }
 ```
 
@@ -958,7 +958,6 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ```json
 {
   "type": "object",
-  "additionalProperties": false,
   "properties": {
     "title":                   { "type": "string" },
     "description":             { "type": "string" },
@@ -979,7 +978,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
     "page_for_privacy_policy": { "type": "integer" },
     "default_ping_status":     { "type": "string", "enum": [ "open", "closed" ] },
     "default_comment_status":  { "type": "string", "enum": [ "open", "closed" ] }
-  }
+  },
+  "additionalProperties": false
 }
 ```
 
@@ -1077,13 +1077,9 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ```json
 {
   "type": "object",
-  "additionalProperties": false,
-  "required": [ "data" ],
   "properties": {
     "data": {
       "type": "object",
-      "additionalProperties": false,
-      "minProperties": 1,
       "properties": {
         "title": { "type": [ "string", "null" ] },
         "description": { "type": [ "string", "null" ] },
@@ -1102,9 +1098,13 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
         "page_for_privacy_policy": { "type": [ "integer", "null" ] },
         "default_ping_status": { "type": "string", "enum": [ "open", "closed" ] },
         "default_comment_status": { "type": "string", "enum": [ "open", "closed" ] }
-      }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     }
-  }
+  },
+  "required": [ "data" ],
+  "additionalProperties": false
 }
 ```
 
@@ -1116,7 +1116,6 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ```json
 {
   "type": "object",
-  "additionalProperties": false,
   "properties": {
     "title":                   { "type": "string" },
     "description":             { "type": "string" },
@@ -1135,7 +1134,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
     "page_for_privacy_policy": { "type": "integer" },
     "default_ping_status":     { "type": "string", "enum": [ "open", "closed" ] },
     "default_comment_status":  { "type": "string", "enum": [ "open", "closed" ] }
-  }
+  },
+  "additionalProperties": false
 }
 ```
 
