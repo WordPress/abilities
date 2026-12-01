@@ -1508,6 +1508,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ### `core/user-update`
 
 - Default `fields`: `id, name, link, slug, avatar_urls`.
+- `data.roles` replaces all roles of the user. An empty list removes them all: the user stays a member of the site, with no role. Removing your own roles is refused with `user_cannot_assign_role`, status 403.
 
 **Example 1:** a role change and a biography
 
@@ -1579,7 +1580,6 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
         "roles": {
           "type": "array",
           "uniqueItems": true,
-          "minItems": 1,
           "items": {
             "type": "string",
             "enum": [ "administrator", "editor", "author", "contributor", "subscriber" ]
