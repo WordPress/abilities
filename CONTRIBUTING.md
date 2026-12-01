@@ -71,8 +71,10 @@ registration under the old name are **rejected** — no exceptions, ever.
   never renames to itself), class existence (`extends
   Abstract_Core_Ability`), category single-sourcing, and version sync
   (`Manifest::VERSION` is the single source of truth — composer.json
-  deliberately carries no version field — and must match the newest git tag
-  when tags exist, else the `0.1.0` seed).
+  deliberately carries no version field. It may run ahead of the newest git
+  tag, so a release branch can bump it before the tag is cut, but must
+  never be older than that tag, or than the `0.1.0` seed when no tags
+  exist).
 - `verify:coreify` — the coreify round-trip gate (`tools/coreify.php
   --check`), for every tier-core ability with a transform profile
   (`core/content-query`, `core/settings-get`, `core/users-query`): reverse

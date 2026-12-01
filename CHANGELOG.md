@@ -19,6 +19,13 @@ the initial snapshot of the prototype.
 
 ### Changed
 
+- Relaxed the version-sync manifest rule (`bin/verify-manifest.php` and
+  `ManifestTest`) so `Manifest::VERSION` may run ahead of the newest git
+  tag: a release branch can bump the version before its tag is cut. The
+  rule now fails only when the manifest claims a version older than the
+  newest tag, or older than the `0.1.0` seed when no tags exist
+  ([issue #46](https://github.com/WordPress/abilities/issues/46)).
+
 - **Breaking (experimental):** Renamed every experimental-tier ability from the
   `wp/` namespace to `core-experimental/` so the name itself tells consumers
   the ability is still in development
