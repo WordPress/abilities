@@ -1005,7 +1005,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 { "input": { "data": { "title": "Acme Robotics", "posts_per_page": 12, "use_smilies": null } } }
 
 // Output
-{ "title": "Acme Robotics", "posts_per_page": 12, "use_smilies": true }
+{ "title": "Acme Robotics", "use_smilies": true, "posts_per_page": 12 }
 ```
 
 **Example 2:** closing discussion on new posts
@@ -1015,7 +1015,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 { "data": { "default_comment_status": "closed", "default_ping_status": "closed" } }
 
 // Output
-{ "default_comment_status": "closed", "default_ping_status": "closed" }
+{ "default_ping_status": "closed", "default_comment_status": "closed" }
 ```
 
 **Example 3:** deleting a setting without a default whose stored value no longer matches its schema
@@ -1046,8 +1046,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 // Error
 {
   "code": "settings_invalid_value",
-  "message": "Invalid page ID.",
-  "data": { "status": 400, "params": { "data[page_on_front]": "Invalid page ID." } }
+  "message": "Invalid post ID.",
+  "data": { "status": 400, "params": { "data[page_on_front]": "Invalid post ID." } }
 }
 ```
 
@@ -1065,7 +1065,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
     "status": 400,
     "params": {
       "data[timezone]": "The timezone you have entered is not valid. Please select a valid timezone.",
-      "data[language]": "The language is not installed."
+      "data[language]": "data[language] is not one of en_US and pt_PT."
     }
   }
 }
