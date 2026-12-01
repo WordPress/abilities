@@ -2965,14 +2965,16 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 ### `core/term-delete`
 
+- `permanent` is required and must be `true`: terms have no trash, so the delete cannot be undone. `false` answers `term_trash_not_supported` with status 501.
+
 **Example 1:** deleting a tag
 
 ```jsonc
 // Input
-{ "where": { "taxonomy": "post_tag", "id": 15 } }
+{ "where": { "taxonomy": "post_tag", "id": 15 }, "permanent": true }
 
 // Over REST
-// DELETE /wp-json/wp-abilities/v1/abilities/core/term-delete/run?input[where][taxonomy]=post_tag&input[where][id]=15
+// DELETE /wp-json/wp-abilities/v1/abilities/core/term-delete/run?input[where][taxonomy]=post_tag&input[where][id]=15&input[permanent]=true
 
 // Output
 { "outcome": "deleted" }
@@ -2982,7 +2984,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 ```jsonc
 // Input
-{ "where": { "taxonomy": "category", "id": 1 } }
+{ "where": { "taxonomy": "category", "id": 1 }, "permanent": true }
 
 // Error
 {
@@ -2999,7 +3001,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 {
   "type": "object",
   "additionalProperties": false,
-  "required": [ "where" ],
+  "required": [ "where", "permanent" ],
   "properties": {
     "where": {
       "type": "object",
@@ -3009,7 +3011,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
         "taxonomy": { "type": "string", "enum": [ "category", "post_tag" ] },
         "id":       { "type": "integer", "minimum": 1 }
       }
-    }
+    },
+    "permanent": { "type": "boolean" }
   }
 }
 ```
