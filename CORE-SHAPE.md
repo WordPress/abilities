@@ -989,6 +989,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 - A `null` value resets a setting to its default, and stores the default so requests that do not register the setting read it too. A setting without a default has its stored value deleted, which is why the ability is `destructive`, and a `null` value for one without a stored value changes nothing.
 - A `null` value for a setting without a default is refused with `settings_invalid_stored_value` while it has a stored value that `core/settings-get` leaves out, because the value does not match the setting's schema: the caller cannot see what would be deleted. A boolean stored as false can be reset. A setting with a default always takes its default. The error data maps each refused setting to its message under `params`.
+- `date_format`, `time_format`, `default_category`, `show_on_front`, `default_comment_status` and `default_ping_status` cannot be reset: they have no default, and WordPress needs a value for each of them. Their input schema does not accept `null`, so a `null` value for one of them is refused with `ability_invalid_input`. They can still be updated with a value.
 - The ability is not `idempotent`, although repeating a call has no further effect: an ability that is both `destructive` and `idempotent` runs with the `DELETE` method, and this ability updates settings.
 - A value that matches the schema but that the setting cannot use is refused with `settings_invalid_value`, and nothing is saved. This covers an unknown `timezone`, a `language` that is not installed, an unknown `default_post_format`, a page setting that is not 0 or the ID of a page, or is a page in the trash or an auto-draft, and a `default_category` that is not the ID of a category. The error data maps each refused setting to its message under `params`.
 - The site address (`url`) and the administration email address (`email`) are read-only: `core/settings-get` returns them, but they are left out of the input, under whatever name a plugin exposes them. Settings > General only changes the administration email address after the new address confirms it.
@@ -1087,23 +1088,20 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
         "title": { "type": [ "string", "null" ] },
         "description": { "type": [ "string", "null" ] },
         "timezone": { "type": [ "string", "null" ] },
-        "date_format": { "type": [ "string", "null" ] },
-        "time_format": { "type": [ "string", "null" ] },
+        "date_format": { "type": "string" },
+        "time_format": { "type": "string" },
         "start_of_week": { "type": [ "integer", "null" ] },
         "language": { "type": [ "string", "null" ] },
         "use_smilies": { "type": [ "boolean", "null" ] },
-        "default_category": { "type": [ "integer", "null" ] },
+        "default_category": { "type": "integer" },
         "default_post_format": { "type": [ "string", "null" ] },
         "posts_per_page": { "type": [ "integer", "null" ] },
-        "show_on_front": { "type": [ "string", "null" ] },
+        "show_on_front": { "type": "string" },
         "page_on_front": { "type": [ "integer", "null" ] },
         "page_for_posts": { "type": [ "integer", "null" ] },
         "page_for_privacy_policy": { "type": [ "integer", "null" ] },
-        "default_ping_status": { "type": [ "string", "null" ], "enum": [ "open", "closed", null ] },
-        "default_comment_status": {
-          "type": [ "string", "null" ],
-          "enum": [ "open", "closed", null ]
-        }
+        "default_ping_status": { "type": "string", "enum": [ "open", "closed" ] },
+        "default_comment_status": { "type": "string", "enum": [ "open", "closed" ] }
       }
     }
   }
