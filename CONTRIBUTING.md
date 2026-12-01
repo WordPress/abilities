@@ -126,3 +126,34 @@ If you’d like a template to follow:
 > I’m closing this PR because \_\_\_\_. To clarify further, \_\_\_\_.
 >
 > For more details, please see \_\_\_\_ and \_\_\_\_.
+
+## Releasing
+
+The following can be copied into a [new, blank GitHub issue](https://github.com/WordPress/abilities/issues) whose title is formatted as `Release version X.Y.Z`.  Once the issue is submitted, the checklist in the body of the issue should be followed to release a new version of the Abilities package.  All references to `X.Y.Z` below should be updated to the actual release version number.
+
+```
+This issue is for tracking changes for the X.Y.Z release.  Target release date: **DD Month YYYY.**
+
+## Pre-release steps
+
+- [ ] Review and merge #.
+
+## [Release steps](https://github.com/WordPress/abilities/blob/main/CONTRIBUTING.md#releasing)
+
+- [ ] Branch: Starting from `main`, cut a release branch named `release/X.Y.Z` for your changes.
+- [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the version being released.
+- [ ] Update `@since`: Find all new `@since n.e.x.t` or `@since x.x.x` lines and update those with the new version number in place of `n.e.x.t` or `x.x.x`.
+- [ ] Changelog: Add/update the changelog in `CHANGELOG.md`.
+- [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
+- [ ] Merge release PR: Make a non-fast-forward merge from your release branch to `main` (or merge the pull request).
+- [ ] Test: Check the [CI checks](https://github.com/WordPress/abilities/actions/workflows/ci.yml) are passing.  Only proceed if everything tests successfully.
+- [ ] Release: Create a [new release](https://github.com/WordPress/abilities/releases/new), naming the tag and the release with the new version number, and targeting the `main` branch.  Paste the changelog for the release from [`CHANGELOG.md`](https://github.com/WordPress/abilities/blob/main/CHANGELOG.md) into the body of the release and include a link to `[View all items closed in the milestone](https://github.com/WordPress/abilities/milestone/#?closed=1)`.  The release should now appear under [releases](https://github.com/WordPress/abilities/releases).
+
+## Post-release steps
+
+- [ ] Close milestone: Edit the [milestone](https://github.com/WordPress/abilities/milestone/#) with release date (in the `Due date (optional)` field) and link to GitHub release (in the `Description field`), then close the milestone.
+- [ ] Punt incomplete items: If any open issues or PRs which were milestoned for `X.Y.Z` do not make it into the release, update their milestone to `X.Y.Z+1`, `X.Y+1.0`, `X+1.0.0` or `Future Release`.
+- [ ] Announce: Publish release announcement post on Make/AI, cross-posting to Make/Core and Make/Test ([example](https://make.wordpress.org/ai/2025/11/27/announcing-the-ai-experiments-plugin-v0-1-0/)).
+- [ ] Profile badges: Grant new contributors the `Core AI Contributor` [profile badge](https://make.wordpress.org/ai/wp-admin/tools.php?page=profile-badges).
+- [ ] Update handbook: Update the [AI handbook](https://make.wordpress.org/ai/handbook/projects/) with the latest from the package, including the package overview, features, the upcoming version milestone links, and links to the new release and announcement post.
+```
