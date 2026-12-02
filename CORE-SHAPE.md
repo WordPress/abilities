@@ -1351,7 +1351,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - Default `fields`: `id, name, link, slug, avatar_urls`.
 - The input takes no `password`: WordPress generates one and emails the new user a link to set their own, the same email the Add User screen sends when "Send the new user an email about their account" is checked. The site admin gets the usual new user notice.
 - `roles` is optional. Without it the new user gets the site's default role, the "New User Default Role" setting. On multisite there is no default: the user becomes a member of the current site with no role.
-- `email` takes up to 100 characters and `name` up to 250, the sizes of their database columns.
+- `username` takes up to 60 characters, `email` up to 100 and `name` up to 250, the sizes of their database columns.
+- Every role in `data.roles` must be one the current user may give, as on the Add User screen. The permission callback checks this after `create_users`, so the refusal is the generic permission error, as in example 3 of `core/user-update`.
 
 **Example 1:** an editor with chosen fields
 
@@ -1429,7 +1430,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "additionalProperties": false,
       "required": [ "username", "email" ],
       "properties": {
-        "username":    { "type": "string", "minLength": 1 },
+        "username":    { "type": "string", "minLength": 1, "maxLength": 60 },
         "email":       { "type": "string", "format": "email", "maxLength": 100 },
         "name":        { "type": "string", "minLength": 1, "maxLength": 250 },
         "first_name":  { "type": "string" },
@@ -1512,6 +1513,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 - Default `fields`: `id, name, link, slug, avatar_urls`.
 - `data.roles` replaces all roles of the user. An empty list removes them all: the user stays a member of the site, with no role. Removing your own roles is refused with `user_cannot_assign_role`, status 403.
+- The permission callback checks `promote_user` on the user when `data.roles` is sent, and `edit_user` when any other attribute is. Every role in `data.roles` must be one the current user may give, and users who change their own roles must keep `edit_users`, except network administrators. So every permission refusal is the generic permission error (example 3). A direct `WP_Ability::execute()` call gets `ability_invalid_permissions` instead.
 
 **Example 1:** a role change and a biography
 
@@ -1545,8 +1547,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 // Error
 {
-  "code": "user_cannot_edit_roles",
-  "message": "Sorry, you are not allowed to edit the roles of this user.",
+  "code": "rest_ability_cannot_execute",
+  "message": "Sorry, you are not allowed to execute this ability.",
   "data": { "status": 403 }
 }
 ```
@@ -1659,6 +1661,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
   - Posts of a post type that is not deleted with its author, such as patterns, stay as they are.
 - On multisite the user is removed from the current site instead, as "Remove" does on the site's Users screen: `outcome` is `removed` and the account stays in the network. There, `reassign: null` leaves the user's content in place; a user ID still reassigns it.
 - `permanent` is required and has to name what the site does, so a caller who asks for a final delete never gets a removal. On a single site it must be `true`: users have no trash, so the delete cannot be undone, and `false` answers `user_trash_not_supported` with status 501. On multisite it must be `false`, and `true` answers `user_delete_not_supported` with status 501, because the account cannot be deleted there.
+- The permission callback checks `delete_user` on the user, or `remove_user` on multisite, so a refusal is the generic permission error. Nobody deletes or removes themself, super admins included, as on the Users screen: that is refused with `user_cannot_delete`, status 403.
 - `idempotent` is `false`: once the user is deleted or removed, the same call answers `user_not_found` with status 404. So the REST method is `POST`, with the input in the body.
 
 **Example 1:** deleting a user and handing their posts to user 7
