@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-11-10
 
-First tagged release. Includes everything listed under [Unreleased] —
-the initial snapshot of the prototype.
+First tagged release — the initial snapshot of the prototype. The
+prototype-era entries as they stood at this tag remain in the
+[CHANGELOG.md at the `v0.1.0` tag](https://github.com/WordPress/abilities/blob/v0.1.0/CHANGELOG.md),
+the record Packagist serves for this release.
 
 ### Changed
 
