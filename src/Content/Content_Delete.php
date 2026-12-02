@@ -19,6 +19,7 @@ use WP_Error;
  * authoring surface.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Content_Delete extends Abstract_Content_Write {
 	/**

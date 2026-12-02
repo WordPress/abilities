@@ -20,6 +20,7 @@ use WP_Error;
  * projection), and this class only wires it into the authoring surface.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Media_Upload extends Abstract_Media_Write {
 	/**

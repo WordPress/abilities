@@ -15,6 +15,7 @@ namespace WordPress\Abilities;
  * The manifest is the single source of truth for what exists and what tier
  * it is. No logic lives beyond validation-friendly accessors; consumers own
  * when the abilities are on, via the Registrar.
+ * @since 0.1.0
  */
 final class Manifest {
 

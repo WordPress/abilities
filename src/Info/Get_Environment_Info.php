@@ -9,7 +9,11 @@ declare( strict_types = 1 );
 
 namespace WordPress\Abilities\Info;
 
-/** Provides the core/get-environment-info ability when Core has not registered it. */
+/**
+ * Provides the core/get-environment-info ability when Core has not registered it.
+ *
+ * @since n.e.x.t
+ */
 final class Get_Environment_Info extends Abstract_Info_Ability {
 	protected function ability_name(): string {
 		return 'core/get-environment-info';

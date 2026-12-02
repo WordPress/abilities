@@ -31,6 +31,7 @@ namespace WordPress\Abilities;
  * in it is then rejected loudly at the Registrar's Gate 8 instead. A missing
  * entry is therefore also caught at manifest-rule level by
  * ManifestTest::test_manifest_categories_are_single_sourced().
+ * @since 0.1.0
  */
 final class Categories {
 
