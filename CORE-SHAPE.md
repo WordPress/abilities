@@ -22,6 +22,9 @@ This document is the source of truth for the shape of the core abilities: their 
 | [`core/term-create`](#coreterm-create) | Proposed | content | `false` | `false` | `false` | `POST` |
 | [`core/term-update`](#coreterm-update) | Proposed | content | `false` | `false` | `true` | `POST` |
 | [`core/term-delete`](#coreterm-delete) | Proposed | content | `false` | `true` | `true` | `DELETE` |
+| [`core/comments-query`](#corecomments-query) | Proposed | content | `true` | `false` | `true` | `GET` |
+| [`core/comment-create`](#corecomment-create) | Proposed | content | `false` | `false` | `false` | `POST` |
+| [`core/comment-update`](#corecomment-update) | Proposed | content | `false` | `false` | `true` | `POST` |
 
 `destructive` is `true` for an ability that removes something: the four `delete` abilities, which remove an entity, and `core/settings-update`, where a `null` value deletes the stored value of a setting without a default. A `create` or any other `update` is `false`, although an update overwrites the values it is given and can have a wide effect, such as a new role in `core/user-update`. This is narrower than the definition in core, where `false` means "only additive updates". The reason is the REST method: `destructive` and `idempotent` together make the method `DELETE`, so an idempotent update marked destructive would have to be called with `DELETE`. `core/settings-update` and `core/user-delete` are not idempotent, so their method is `POST`.
 
@@ -3033,4 +3036,436 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 }
 ```
 
+</details>
+
+## Comment abilities
+
+### `core/comments-query`
+
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `where.type` defaults to `comment`. This selects reader comments on posts whose type opts into `show_in_abilities`, including older comments stored with an empty type. It excludes editorial notes, reactions, pingbacks and trackbacks.
+- `where.status` defaults to `approved` for a list. With `where.ids`, it defaults to all statuses. Each result must be readable by the caller. A signed-in reader can look up their own held reply on a post they can read.
+- `author.name` is the name stored with the comment (`author_name` in REST). Guest authors have an `author.id` of `0`, and their name may be empty.
+- The query has no `where.author` filter or `author.slug` field. Author email and IP address are private.
+
+**Example 1:** the reader looks up their held reply by ID with chosen fields
+
+```jsonc
+// Input
+{ "where": { "ids": [ 74 ] }, "fields": [ "content.rendered", "status" ] }
+
+// Output
+{
+  "items": [ { "id": 74, "content": { "rendered": "<p>The meeting is on Mondya.</p>" }, "status": "hold" } ],
+  "pagination": { "total": 1, "total_pages": 1 }
+}
+```
+
+**Example 2:** direct replies to comment 71, one per page, with the default fields
+
+```jsonc
+// Input
+{
+  "where": { "post": 42, "parent": 71 },
+  "pagination": { "per_page": 1 }
+}
+
+// Output
+{
+  "items": [
+    {
+      "id": 73,
+      "type": "comment",
+      "post": 42,
+      "parent": 71,
+      "author": { "name": "Maya" },
+      "date": { "site": "2026-11-20T10:00:00+01:00", "gmt": "2026-11-20T09:00:00+00:00" },
+      "content": { "rendered": "<p>Monday works for me.</p>" },
+      "status": "approved"
+    }
+  ],
+  "pagination": { "total": 2, "total_pages": 2 }
+}
+```
+
+**Example 3:** a subscriber asking for held comments
+
+```jsonc
+// Input
+{ "where": { "status": [ "hold" ] } }
+
+// Error
+{
+  "code": "comments_cannot_filter_by_status",
+  "message": "Sorry, you are not allowed to filter comments by this status.",
+  "data": { "status": 403 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "default": {},
+  "additionalProperties": false,
+  "properties": {
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": [ "comment" ] },
+        "ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 100,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "post": { "type": "integer", "minimum": 1 },
+        "parent": { "type": "integer", "minimum": 0 },
+        "status": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": { "type": "string", "enum": [ "approved", "hold", "spam", "trash" ] }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "id",
+          "type",
+          "post",
+          "parent",
+          "author",
+          "author.id",
+          "author.name",
+          "date",
+          "date.site",
+          "date.gmt",
+          "content",
+          "content.raw",
+          "content.rendered",
+          "status",
+          "link"
+        ]
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "per_page": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "items", "pagination" ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [ "id" ],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "type": { "type": "string" },
+          "post": { "type": "integer", "minimum": 1 },
+          "parent": { "type": "integer", "minimum": 0 },
+          "author": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "id": { "type": "integer", "minimum": 0 }, "name": { "type": "string" } }
+          },
+          "date": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "site": { "type": [ "string", "null" ], "format": "date-time" },
+              "gmt": { "type": [ "string", "null" ], "format": "date-time" }
+            }
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "raw": { "type": "string" }, "rendered": { "type": "string" } }
+          },
+          "status": { "type": "string", "enum": [ "approved", "hold", "spam", "trash" ] },
+          "link": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "total", "total_pages" ],
+      "properties": { "total": { "type": "integer", "minimum": 0 }, "total_pages": { "type": "integer", "minimum": 0 } }
+    }
+  }
+}
+```
+</details>
+
+### `core/comment-create`
+
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `data.type` defaults to `comment`. A signed-in user can add a reader comment to a post that accepts their comments and whose type opts into `show_in_abilities`.
+- Set `data.parent` to a readable reader comment on the same post. Omit it or pass `0` for a top-level comment.
+- WordPress filters the text, rejects empty content and applies its usual duplicate and flood checks. It sets the author and moderation status.
+
+**Example 1:** a reply queued for moderation
+
+```jsonc
+// Input
+{
+  "data": { "post": 42, "parent": 71, "content": "The meeting is on Mondya." },
+  "fields": [ "post", "parent", "status" ]
+}
+
+// Output
+{ "id": 74, "post": 42, "parent": 71, "status": "hold" }
+```
+
+**Example 2:** a reply after comments have closed
+
+```jsonc
+// Input
+{ "data": { "post": 42, "parent": 71, "content": "Has the time changed?" } }
+
+// Error
+{
+  "code": "comment_closed",
+  "message": "Sorry, comments are closed for this item.",
+  "data": { "status": 403 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "data" ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "post", "content" ],
+      "properties": {
+        "type": { "type": "string", "enum": [ "comment" ] },
+        "post": { "type": "integer", "minimum": 1 },
+        "parent": { "type": "integer", "minimum": 0 },
+        "content": { "type": "string", "minLength": 1 }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "id",
+          "type",
+          "post",
+          "parent",
+          "author",
+          "author.id",
+          "author.name",
+          "date",
+          "date.site",
+          "date.gmt",
+          "content",
+          "content.raw",
+          "content.rendered",
+          "status",
+          "link"
+        ]
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "id" ],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "type": { "type": "string" },
+    "post": { "type": "integer", "minimum": 1 },
+    "parent": { "type": "integer", "minimum": 0 },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "id": { "type": "integer", "minimum": 0 }, "name": { "type": "string" } }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "site": { "type": [ "string", "null" ], "format": "date-time" },
+        "gmt": { "type": [ "string", "null" ], "format": "date-time" }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "raw": { "type": "string" }, "rendered": { "type": "string" } }
+    },
+    "status": { "type": "string", "enum": [ "approved", "hold", "spam", "trash" ] },
+    "link": { "type": "string", "format": "uri" }
+  }
+}
+```
+</details>
+
+### `core/comment-update`
+
+- Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
+- `where.type` defaults to `comment`. The caller must be able to read the post and edit the reader comment. The same rule applies in every moderation status.
+- Only `data.content` can change. Repeating the correction leaves the same text in place. The author, post, parent and moderation status stay the same.
+
+**Example 1:** correcting a typo in a held reply
+
+```jsonc
+// Input
+{
+  "where": { "id": 74 },
+  "data": { "content": "The meeting is on Monday." },
+  "fields": [ "content.raw", "status" ]
+}
+
+// Output
+{ "id": 74, "content": { "raw": "The meeting is on Monday." }, "status": "hold" }
+```
+
+**Example 2:** an ID that belongs to an editorial note
+
+```jsonc
+// Input
+{ "where": { "id": 90 }, "data": { "content": "Corrected text." } }
+
+// Error
+{
+  "code": "comment_not_found",
+  "message": "The requested comment was not found.",
+  "data": { "status": 404 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "where", "data" ],
+  "properties": {
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id" ],
+      "properties": {
+        "type": { "type": "string", "enum": [ "comment" ] },
+        "id": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": { "content": { "type": "string", "minLength": 1 } }
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "id",
+          "type",
+          "post",
+          "parent",
+          "author",
+          "author.id",
+          "author.name",
+          "date",
+          "date.site",
+          "date.gmt",
+          "content",
+          "content.raw",
+          "content.rendered",
+          "status",
+          "link"
+        ]
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "id" ],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "type": { "type": "string" },
+    "post": { "type": "integer", "minimum": 1 },
+    "parent": { "type": "integer", "minimum": 0 },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "id": { "type": "integer", "minimum": 0 }, "name": { "type": "string" } }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "site": { "type": [ "string", "null" ], "format": "date-time" },
+        "gmt": { "type": [ "string", "null" ], "format": "date-time" }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "raw": { "type": "string" }, "rendered": { "type": "string" } }
+    },
+    "status": { "type": "string", "enum": [ "approved", "hold", "spam", "trash" ] },
+    "link": { "type": "string", "format": "uri" }
+  }
+}
+```
 </details>
