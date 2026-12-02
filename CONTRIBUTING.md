@@ -33,6 +33,27 @@ work around a consumer's (e.g. AI client model) incompatibility is rejected.**
 Fix the AI client, or add a consumer-side adapter — never change the
 canonical ability.
 
+### Annotation semantics
+
+`@since` has two meanings, split by file provenance:
+
+- **Authored files** — everything outside the coreified backports: the
+  engine (`Manifest`, `Registrar`, `Abstract_Core_Ability`), the
+  experimental-tier abilities, and the Info backport wrappers. `@since`
+  records the package version that introduced the symbol. While developing
+  unreleased changes, write the placeholder `@since n.e.x.t`; the release
+  sweep resolves it to the release version (see the Releasing checklist).
+- **Coreified backport files** (`Content_Query`, `Settings_Get`,
+  `Users_Query`, `Abstract_Content_Write`). `@since` mirrors upstream
+  WordPress core provenance and never carries a package version. A
+  placeholder there (`x.x.x` or `n.e.x.t`) means the upstream source was
+  still pre-release; resolve it against the core fixture when upstream
+  settles its version, not with the package version at release time.
+
+The package vintage of ability *names* lives in the manifest (tier,
+`min_wp_version`, `core_since`, `renamed_from`); docblocks do not duplicate
+it.
+
 ### Every `core/` ability links a ticket
 
 Ability names are adopted with a paper trail: a `core/`-prefix or `core`-tier
@@ -76,9 +97,11 @@ registration under the old name are **rejected** — no exceptions, ever.
   never be older than that tag, or than the `0.1.0` seed when no tags
   exist).
 - `verify:coreify` — the coreify round-trip gate (`tools/coreify.php
-  --check`), for every tier-core ability with a transform profile
-  (`core/content-query`, `core/settings-get`, `core/users-query`): reverse
-  of the trunk fixture followed by forward must reproduce the original core
+  --check`), for every backport with a transform profile (the
+  `core/content-query`, `core/settings-get`, and `core/users-query` trunk
+  backports plus the `core/get-site-info`, `core/get-user-info`, and
+  `core/get-environment-info` 6.9 backports): reverse of the core fixture
+  followed by forward must reproduce the original core
   file, and the reverse output must match the hand-port
   (`src/Content/Content_Query.php`, `src/Settings/Settings_Get.php`,
   `src/Users/Users_Query.php`), modulo whitespace and comments. A new
@@ -144,7 +167,7 @@ This issue is for tracking changes for the X.Y.Z release.  Target release date: 
 
 - [ ] Branch: Starting from `main`, cut a release branch named `release/X.Y.Z` for your changes.
 - [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the version being released.
-- [ ] Update `@since`: Find all new `@since n.e.x.t` or `@since x.x.x` lines and update those with the new version number in place of `n.e.x.t` or `x.x.x`.
+- [ ] Update `@since`: Resolve authored-file `@since n.e.x.t` placeholders to the release version, and confirm no `n.e.x.t` or `x.x.x` placeholder remains anywhere in `src/`. Coreified backport annotations follow upstream core versions and never carry the package version — see "Annotation semantics" above.
 - [ ] Changelog: Add/update the changelog in `CHANGELOG.md`.
 - [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
 - [ ] Merge release PR: Make a non-fast-forward merge from your release branch to `main` (or merge the pull request).
