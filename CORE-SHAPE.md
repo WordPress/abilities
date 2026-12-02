@@ -2531,7 +2531,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 // Error
 {
   "code": "media_trash_not_supported",
-  "message": "The attachment does not support trashing. Set \"permanent\" to delete it.",
+  "message": "The attachment does not support trashing. Set `permanent` to true to delete it.",
   "data": { "status": 501 }
 }
 ```
