@@ -1694,7 +1694,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 // Error
 {
   "code": "user_trash_not_supported",
-  "message": "Users do not support trashing. Set \"permanent\" to true to delete the user.",
+  "message": "Users do not support trashing. Set `permanent` to true to delete the user.",
   "data": { "status": 501 }
 }
 ```
