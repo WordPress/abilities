@@ -10,6 +10,7 @@ This document is the source of truth for the shape of the core abilities: their 
 | [`core/content-delete`](#corecontent-delete) | Proposed | content | `false` | `true` | `true` | `DELETE` |
 | [`core/settings-get`](#coresettings-get) | Landed, [`b6512b1e8c`](https://github.com/WordPress/wordpress-develop/commit/b6512b1e8ca) | site | `true` | `false` | `true` | `GET` |
 | [`core/settings-update`](#coresettings-update) | Proposed | site | `false` | `true` | `false` | `POST` |
+| [`core/plugins-query`](#coreplugins-query) | Proposed | site | `true` | `false` | `true` | `GET` |
 | [`core/users-query`](#coreusers-query) | Landed, [`39981fd0fe`](https://github.com/WordPress/wordpress-develop/commit/39981fd0fef) | user | `true` | `false` | `true` | `GET` |
 | [`core/user-create`](#coreuser-create) | Proposed | user | `false` | `false` | `false` | `POST` |
 | [`core/user-update`](#coreuser-update) | Proposed | user | `false` | `false` | `true` | `POST` |
@@ -1145,6 +1146,135 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 }
 ```
 
+</details>
+
+## Plugin abilities
+
+### `core/plugins-query`
+
+- The caller needs permission to list plugins on the current site, including for an exact lookup. Use the same collection and plugin visibility checks as `GET /wp/v2/plugins`. A signed-in caller without collection access gets a 403.
+- `where.plugin` matches the plugin file relative to the plugins directory, without the final `.php`. `where.status` matches `active` or `inactive`. The additional value `network-active` in the schemas below applies only on multisite. A filter of `active` excludes network-active plugins. When both filters are present, a plugin must match both.
+- Default `fields` are `plugin, name, version, status`. Every item includes `plugin`, even when the caller requests only another field.
+- Sort matches by plugin identifier in ascending order before paging. The default is page 1 with 10 items per page. The totals count only plugins the caller can see that match the filters. When none match, page 1 has an empty `items` list and both totals are zero.
+
+**Example 1:** list active plugins, one per page
+
+```jsonc
+// Input
+{ "where": { "status": "active" }, "pagination": { "per_page": 1 } }
+// Output
+{
+  "items": [
+    { "plugin": "sample-calendar/calendar", "name": "Sample Calendar", "version": "1.2.0", "status": "active" }
+  ],
+  "pagination": { "total": 2, "total_pages": 2 }
+}
+```
+
+**Example 2:** get a plugin's installed version
+
+```jsonc
+// Input
+{ "where": { "plugin": "sample-calendar/calendar" }, "fields": [ "version" ] }
+// Output
+{
+  "items": [ { "plugin": "sample-calendar/calendar", "version": "1.2.0" } ],
+  "pagination": { "total": 1, "total_pages": 1 }
+}
+```
+
+**Example 3:** a caller can list plugins, but this identifier has no visible match
+
+```jsonc
+// Input
+{ "where": { "plugin": "retired-calendar/calendar" } }
+// Output
+{ "items": [], "pagination": { "total": 0, "total_pages": 0 } }
+```
+
+**Example 4:** the same lookup by a subscriber who cannot list plugins
+
+```jsonc
+// Input
+{ "where": { "plugin": "retired-calendar/calendar" } }
+// Error
+{
+  "code": "rest_ability_cannot_execute",
+  "message": "Sorry, you are not allowed to execute this ability.",
+  "data": { "status": 403 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "default": {},
+  "additionalProperties": false,
+  "properties": {
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugin": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": [ "active", "inactive", "network-active" ] }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": [ "plugin", "name", "version", "status" ] }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "per_page": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "items", "pagination" ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [ "plugin" ],
+        "properties": {
+          "plugin": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "status": { "type": "string", "enum": [ "active", "inactive", "network-active" ] }
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "total", "total_pages" ],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "total_pages": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
+```
 </details>
 
 ## User abilities
