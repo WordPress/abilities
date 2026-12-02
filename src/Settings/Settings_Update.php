@@ -36,6 +36,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * matches core 7.2's landed version; nothing was ported for them.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Settings_Update extends Abstract_Core_Ability {
 

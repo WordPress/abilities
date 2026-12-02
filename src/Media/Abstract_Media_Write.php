@@ -35,6 +35,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * abilities' permission callbacks already require it.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 abstract class Abstract_Media_Write extends Abstract_Core_Ability {
 

@@ -45,6 +45,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * abilities via `show_in_abilities` — the same opt-in machinery the query rides.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 abstract class Abstract_Term_Write extends Abstract_Core_Ability {
 

@@ -9,7 +9,11 @@ declare( strict_types = 1 );
 
 namespace WordPress\Abilities\Info;
 
-/** Provides the core/get-user-info ability when Core has not registered it. */
+/**
+ * Provides the core/get-user-info ability when Core has not registered it.
+ *
+ * @since n.e.x.t
+ */
 final class Get_User_Info extends Abstract_Info_Ability {
 	protected function ability_name(): string {
 		return 'core/get-user-info';

@@ -18,6 +18,7 @@ use WP_Error;
  * this class only wires into the authoring surface.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Content_Update extends Abstract_Content_Write {
 	/**

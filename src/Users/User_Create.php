@@ -19,6 +19,7 @@ use WP_Error;
  * only wires it into the authoring surface.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class User_Create extends Abstract_User_Write {
 	/**
