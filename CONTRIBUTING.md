@@ -177,7 +177,7 @@ This issue is for tracking changes for the X.Y.Z release.  Target release date: 
 ## [Release steps](https://github.com/WordPress/abilities/blob/main/CONTRIBUTING.md#releasing)
 
 - [ ] Branch: Starting from `main`, cut a release branch named `release/X.Y.Z` for your changes.
-- [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the
+- [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the version being released.
 - [ ] Update `@since`: Resolve authored-file `@since n.e.x.t` placeholders to the release version, and confirm no `n.e.x.t` or `x.x.x` placeholder remains anywhere in `src/`. Coreified backport annotations follow upstream core versions and never carry the package version — see "Annotation semantics" above.
 - [ ] Changelog: Convert `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - <today's date>`, leaving a fresh empty `[Unreleased]` section above it (see "Changelog" above).
 - [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
