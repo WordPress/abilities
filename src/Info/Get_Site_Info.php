@@ -12,7 +12,7 @@ namespace WordPress\Abilities\Info;
 /**
  * Provides the core/get-site-info ability when Core has not registered it.
  *
- * @since n.e.x.t
+ * @since 0.2.0
  */
 final class Get_Site_Info extends Abstract_Info_Ability {
 	protected function ability_name(): string {

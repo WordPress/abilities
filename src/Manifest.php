@@ -20,7 +20,7 @@ namespace WordPress\Abilities;
 final class Manifest {
 
 	/** Package version; never older than the newest git tag (a release branch bumps it ahead of the tag). */
-	public const VERSION = '0.1.0';
+	public const VERSION = '0.2.0';
 
 	/** Experimental tier: `core-experimental/` prefix, no promises, iterating. */
 	public const TIER_EXPERIMENTAL = 'experimental';

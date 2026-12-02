@@ -14,7 +14,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
 /**
  * Keeps each original registration together, including values shared by its
  * schemas and callbacks. Core's class-based abilities use separate methods.
- * @since n.e.x.t
+ * @since 0.2.0
  */
 abstract class Abstract_Info_Ability extends Abstract_Core_Ability {
 	/**

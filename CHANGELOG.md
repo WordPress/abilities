@@ -19,6 +19,8 @@ the record Packagist serves for this release.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Changed
 
 - Relaxed the version-sync manifest rule (`bin/verify-manifest.php` and

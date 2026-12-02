@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       WordPress Abilities Bridge
  * Description:       Test bridge for the wordpress/abilities package: autoloads the package from a local checkout and registers every manifest ability at plugin load. Local testing only.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least:  6.9
  * Requires PHP:      7.4
  * Author:            WordPress Core AI Team
