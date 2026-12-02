@@ -61,6 +61,17 @@ same release the old name leaves it, the entry records `renamed_from`, and
 the CHANGELOG notes the break. PRs that add an alias, shim, or parallel
 registration under the old name are **rejected** — no exceptions, ever.
 
+### Changelog
+
+- Every PR with a notable change adds its entry to `[Unreleased]` in
+  `CHANGELOG.md` at PR time, under a Keep a Changelog group (`Added`,
+  `Changed`, `Removed`). Adding as you go keeps releases mechanical: a
+  release retitles the section, it never reconstructs what landed.
+- A release converts `[Unreleased]` to `## [X.Y.Z] - <date>` and leaves a
+  fresh empty `[Unreleased]` above it.
+- Released sections are never edited — the tag's own `CHANGELOG.md` is
+  the permanent record for a version.
+
 ## What CI checks
 
 - `phpcs` — core standards, text domain `default`.
@@ -145,7 +156,7 @@ This issue is for tracking changes for the X.Y.Z release.  Target release date: 
 - [ ] Branch: Starting from `main`, cut a release branch named `release/X.Y.Z` for your changes.
 - [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the version being released.
 - [ ] Update `@since`: Find all new `@since n.e.x.t` or `@since x.x.x` lines and update those with the new version number in place of `n.e.x.t` or `x.x.x`.
-- [ ] Changelog: Add/update the changelog in `CHANGELOG.md`.
+- [ ] Changelog: Convert `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - <today's date>`, leaving a fresh empty `[Unreleased]` section above it (see "Changelog" above).
 - [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
 - [ ] Merge release PR: Make a non-fast-forward merge from your release branch to `main` (or merge the pull request).
 - [ ] Test: Check the [CI checks](https://github.com/WordPress/abilities/actions/workflows/ci.yml) are passing.  Only proceed if everything tests successfully.
