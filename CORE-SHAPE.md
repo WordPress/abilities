@@ -8,6 +8,7 @@ This document is the source of truth for the shape of the core abilities: their 
 | [`core/content-create`](#corecontent-create) | Proposed | content | `false` | `false` | `false` | `POST` |
 | [`core/content-update`](#corecontent-update) | Proposed | content | `false` | `false` | `true` | `POST` |
 | [`core/content-delete`](#corecontent-delete) | Proposed | content | `false` | `true` | `true` | `DELETE` |
+| [`core/themes-query`](#corethemes-query) | Proposed | site | `true` | `false` | `true` | `GET` |
 | [`core/settings-get`](#coresettings-get) | Landed, [`b6512b1e8c`](https://github.com/WordPress/wordpress-develop/commit/b6512b1e8ca) | site | `true` | `false` | `true` | `GET` |
 | [`core/settings-update`](#coresettings-update) | Proposed | site | `false` | `true` | `false` | `POST` |
 | [`core/users-query`](#coreusers-query) | Landed, [`39981fd0fe`](https://github.com/WordPress/wordpress-develop/commit/39981fd0fef) | user | `true` | `false` | `true` | `GET` |
@@ -894,6 +895,115 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 }
 ```
 
+</details>
+
+## Theme abilities
+
+### `core/themes-query`
+
+- Use the theme permissions from `GET /wp/v2/themes` on the current site. A caller who can read only the active theme may request `where.status: "active"` or supply the active theme's exact `where.stylesheet`. When `where.status` is `active`, an exact stylesheet that differs from the active one gives an empty result.
+- Listing all themes, requesting `inactive`, or supplying any other stylesheet on its own requires permission to list themes. A signed-in caller who lacks that permission gets the same 403 for an installed inactive theme and a missing one.
+- `where.stylesheet` matches the theme's directory name exactly. For a child theme, `template` identifies its parent. For a standalone theme the two values match. The default fields are `stylesheet`, `template`, `name`, `version`, and `status`. A caller can select fewer fields and every item still includes `stylesheet`.
+- Sort matching themes by stylesheet in ascending order before paging. The defaults are page 1 and 10 items per page. Totals count only visible matches. When none match, the first page has an empty `items` list and both totals are zero.
+
+In both examples, Harbor Child is active and the caller can read only the active theme.
+
+**Example 1. Look up the active child theme and identify its parent.**
+
+```jsonc
+// Input
+{ "where": { "stylesheet": "harbor-child" }, "fields": [ "template", "status" ] }
+// Output
+{
+  "items": [ { "stylesheet": "harbor-child", "template": "harbor", "status": "active" } ],
+  "pagination": { "total": 1, "total_pages": 1 }
+}
+```
+
+**Example 2. Look up the parent by its own stylesheet.**
+
+```jsonc
+// Input
+{ "where": { "stylesheet": "harbor" } }
+// Error
+{
+  "code": "rest_ability_cannot_execute",
+  "message": "Sorry, you are not allowed to execute this ability.",
+  "data": { "status": 403 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "default": {},
+  "additionalProperties": false,
+  "properties": {
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stylesheet": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": [ "active", "inactive" ] }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": [ "stylesheet", "template", "name", "version", "status" ] }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "per_page": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "items", "pagination" ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [ "stylesheet" ],
+        "properties": {
+          "stylesheet": { "type": "string", "minLength": 1 },
+          "template": { "type": "string" },
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "status": { "type": "string", "enum": [ "active", "inactive" ] }
+        }
+      }
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "total", "total_pages" ],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "total_pages": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
+```
 </details>
 
 ## Settings abilities
