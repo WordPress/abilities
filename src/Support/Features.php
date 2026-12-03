@@ -16,6 +16,7 @@ namespace WordPress\Abilities\Support;
  * are loaded through this class via require_once, only from the Registrar,
  * when an ability requires a feature and core lacks it. They are never
  * autoloaded and never ship as part of the package's public API.
+ * @since 0.1.0
  */
 final class Features {
 

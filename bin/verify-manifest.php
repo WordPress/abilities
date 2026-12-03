@@ -308,14 +308,15 @@ function verify_manifest_classes(): array {
 
 /**
  * Version sync (mirrors
- * ManifestTest::test_version_matches_newest_git_tag_or_seed).
+ * ManifestTest::test_version_not_older_than_newest_git_tag_or_seed).
  *
- * composer.json deliberately carries 'version': '0.1.0', added in the
- * v0.1.0 release so composer requirements can resolve, matching
- * Manifest::VERSION. Manifest::VERSION remains the single source of truth
- * and must match the newest git tag when any exist, else the 0.1.0 seed;
- * the composer.json version field must keep matching Manifest::VERSION so
- * drift cannot ship silently.
+ * composer.json deliberately carries no version field — Manifest::VERSION
+ * is the single source of truth, so a version field there would only
+ * invite drift (if the field is ever reintroduced, this gate fails when it
+ * stops matching Manifest::VERSION). Manifest::VERSION may run ahead of the
+ * newest git tag — a release branch bumps it before the tag is cut — but
+ * must never be older than that tag, or than the 0.1.0 seed when no tags
+ * exist (as in a shallow, tag-less checkout).
  *
  * @return list<string> Violations.
  */
@@ -336,11 +337,11 @@ function verify_manifest_version_sync(): array {
 
 	$tag = verify_manifest_newest_git_tag();
 	if ( '' === $tag ) {
-		if ( '0.1.0' !== Manifest::VERSION ) {
-			$violations[] = 'No git tags exist: Manifest::VERSION ' . Manifest::VERSION . ' must stay at the 0.1.0 seed until the first tag.';
+		if ( version_compare( Manifest::VERSION, '0.1.0', '<' ) ) {
+			$violations[] = 'No git tags exist: Manifest::VERSION ' . Manifest::VERSION . ' is older than the 0.1.0 seed.';
 		}
-	} elseif ( Manifest::VERSION !== $tag ) {
-		$violations[] = 'Newest git tag ' . $tag . ' must match Manifest::VERSION ' . Manifest::VERSION . '.';
+	} elseif ( version_compare( Manifest::VERSION, $tag, '<' ) ) {
+		$violations[] = 'Manifest::VERSION ' . Manifest::VERSION . ' is older than the newest git tag ' . $tag . '.';
 	}
 
 	return $violations;

@@ -33,6 +33,27 @@ work around a consumer's (e.g. AI client model) incompatibility is rejected.**
 Fix the AI client, or add a consumer-side adapter — never change the
 canonical ability.
 
+### Annotation semantics
+
+`@since` has two meanings, split by file provenance:
+
+- **Authored files** — everything outside the coreified backports: the
+  engine (`Manifest`, `Registrar`, `Abstract_Core_Ability`), the
+  experimental-tier abilities, and the Info backport wrappers. `@since`
+  records the package version that introduced the symbol. While developing
+  unreleased changes, write the placeholder `@since n.e.x.t`; the release
+  sweep resolves it to the release version (see the Releasing checklist).
+- **Coreified backport files** (`Content_Query`, `Settings_Get`,
+  `Users_Query`, `Abstract_Content_Write`). `@since` mirrors upstream
+  WordPress core provenance and never carries a package version. A
+  placeholder there (`x.x.x` or `n.e.x.t`) means the upstream source was
+  still pre-release; resolve it against the core fixture when upstream
+  settles its version, not with the package version at release time.
+
+The package vintage of ability *names* lives in the manifest (tier,
+`min_wp_version`, `core_since`, `renamed_from`); docblocks do not duplicate
+it.
+
 ### Every `core/` ability links a ticket
 
 Ability names are adopted with a paper trail: a `core/`-prefix or `core`-tier
@@ -61,6 +82,17 @@ same release the old name leaves it, the entry records `renamed_from`, and
 the CHANGELOG notes the break. PRs that add an alias, shim, or parallel
 registration under the old name are **rejected** — no exceptions, ever.
 
+### Changelog
+
+- Every PR with a notable change adds its entry to `[Unreleased]` in
+  `CHANGELOG.md` at PR time, under a Keep a Changelog group (`Added`,
+  `Changed`, `Removed`). Adding as you go keeps releases mechanical: a
+  release retitles the section, it never reconstructs what landed.
+- A release converts `[Unreleased]` to `## [X.Y.Z] - <date>` and leaves a
+  fresh empty `[Unreleased]` above it.
+- Released sections are never edited — the tag's own `CHANGELOG.md` is
+  the permanent record for a version.
+
 ## What CI checks
 
 - `phpcs` — core standards, text domain `default`.
@@ -71,12 +103,16 @@ registration under the old name are **rejected** — no exceptions, ever.
   never renames to itself), class existence (`extends
   Abstract_Core_Ability`), category single-sourcing, and version sync
   (`Manifest::VERSION` is the single source of truth — composer.json
-  deliberately carries no version field — and must match the newest git tag
-  when tags exist, else the `0.1.0` seed).
+  deliberately carries no version field. It may run ahead of the newest git
+  tag, so a release branch can bump it before the tag is cut, but must
+  never be older than that tag, or than the `0.1.0` seed when no tags
+  exist).
 - `verify:coreify` — the coreify round-trip gate (`tools/coreify.php
-  --check`), for every tier-core ability with a transform profile
-  (`core/content-query`, `core/settings-get`, `core/users-query`): reverse
-  of the trunk fixture followed by forward must reproduce the original core
+  --check`), for every backport with a transform profile (the
+  `core/content-query`, `core/settings-get`, and `core/users-query` trunk
+  backports plus the `core/get-site-info`, `core/get-user-info`, and
+  `core/get-environment-info` 6.9 backports): reverse of the core fixture
+  followed by forward must reproduce the original core
   file, and the reverse output must match the hand-port
   (`src/Content/Content_Query.php`, `src/Settings/Settings_Get.php`,
   `src/Users/Users_Query.php`), modulo whitespace and comments. A new
@@ -126,3 +162,35 @@ If you’d like a template to follow:
 > I’m closing this PR because \_\_\_\_. To clarify further, \_\_\_\_.
 >
 > For more details, please see \_\_\_\_ and \_\_\_\_.
+
+## Releasing
+
+The following can be copied into a [new, blank GitHub issue](https://github.com/WordPress/abilities/issues) whose title is formatted as `Release version X.Y.Z`.  Once the issue is submitted, the checklist in the body of the issue should be followed to release a new version of the Abilities package.  All references to `X.Y.Z` below should be updated to the actual release version number.
+
+```
+This issue is for tracking changes for the X.Y.Z release.  Target release date: **DD Month YYYY.**
+
+## Pre-release steps
+
+- [ ] Review and merge #.
+
+## [Release steps](https://github.com/WordPress/abilities/blob/main/CONTRIBUTING.md#releasing)
+
+- [ ] Branch: Starting from `main`, cut a release branch named `release/X.Y.Z` for your changes.
+- [ ] Version bump: Bump the version number in `tools/wordpress-abilities-bridge/wordpress-abilities-bridge.php` and `src/Manifest.php` if it does not already reflect the version being released.
+- [ ] Update `@since`: Resolve authored-file `@since n.e.x.t` placeholders to the release version, and confirm no `n.e.x.t` or `x.x.x` placeholder remains anywhere in `src/`. Coreified backport annotations follow upstream core versions and never carry the package version — see "Annotation semantics" above.
+- [ ] Changelog: Convert `[Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - <today's date>`, leaving a fresh empty `[Unreleased]` section above it (see "Changelog" above).
+- [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
+- [ ] Merge release PR: Make a non-fast-forward merge from your release branch to `main` (or merge the pull request).
+- [ ] Test: Check the [CI checks](https://github.com/WordPress/abilities/actions/workflows/ci.yml) are passing.  Only proceed if everything tests successfully.
+- [ ] Release: Create a [new release](https://github.com/WordPress/abilities/releases/new), naming the tag and the release with the new version number, and targeting the `main` branch.  Paste the changelog for the release from [`CHANGELOG.md`](https://github.com/WordPress/abilities/blob/main/CHANGELOG.md) into the body of the release and include a link to `[View all items closed in the milestone](https://github.com/WordPress/abilities/milestone/#?closed=1)`.  The release should now appear under [releases](https://github.com/WordPress/abilities/releases).
+
+## Post-release steps
+
+- [ ] Packagist: Verify [packagist.org/packages/wordpress/abilities](https://packagist.org/packages/wordpress/abilities) shows the new version. The listing auto-updates from the GitHub tag; if stale after a few minutes, click **Update** on the package page.
+- [ ] Close milestone: Edit the [milestone](https://github.com/WordPress/abilities/milestone/#) with release date (in the `Due date (optional)` field) and link to GitHub release (in the `Description field`), then close the milestone.
+- [ ] Punt incomplete items: If any open issues or PRs which were milestoned for `X.Y.Z` do not make it into the release, update their milestone to `X.Y.Z+1`, `X.Y+1.0`, `X+1.0.0` or `Future Release`.
+- [ ] Announce: Publish release announcement post on Make/AI, cross-posting to Make/Core and Make/Test ([example](https://make.wordpress.org/ai/2025/11/27/announcing-the-ai-experiments-plugin-v0-1-0/)).
+- [ ] Profile badges: Grant new contributors the `Core AI Contributor` [profile badge](https://make.wordpress.org/ai/wp-admin/tools.php?page=profile-badges).
+- [ ] Update handbook: Update the [AI handbook](https://make.wordpress.org/ai/handbook/projects/) with the latest from the package, including the package overview, features, the upcoming version milestone links, and links to the new release and announcement post.
+```

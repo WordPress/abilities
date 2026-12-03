@@ -36,6 +36,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * excluded IDs, and status. Raw fields require edit access.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Media_Query extends Abstract_Core_Ability {
 

@@ -15,11 +15,12 @@ namespace WordPress\Abilities;
  * The manifest is the single source of truth for what exists and what tier
  * it is. No logic lives beyond validation-friendly accessors; consumers own
  * when the abilities are on, via the Registrar.
+ * @since 0.1.0
  */
 final class Manifest {
 
-	/** Package version; must match the newest git tag. */
-	public const VERSION = '0.1.0';
+	/** Package version; never older than the newest git tag (a release branch bumps it ahead of the tag). */
+	public const VERSION = '0.2.0';
 
 	/** Experimental tier: `core-experimental/` prefix, no promises, iterating. */
 	public const TIER_EXPERIMENTAL = 'experimental';
@@ -42,6 +43,39 @@ final class Manifest {
 	 */
 	public static function all(): array {
 		return array(
+			'core/get-site-info'                => array(
+				'name'           => 'core/get-site-info',
+				'class'          => Info\Get_Site_Info::class,
+				'category'       => 'site',
+				'tier'           => self::TIER_CORE,
+				'min_wp_version' => '6.9',
+				'core_since'     => '6.9',
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://core.trac.wordpress.org/ticket/64146',
+			),
+			'core/get-user-info'                => array(
+				'name'           => 'core/get-user-info',
+				'class'          => Info\Get_User_Info::class,
+				'category'       => 'user',
+				'tier'           => self::TIER_CORE,
+				'min_wp_version' => '6.9',
+				'core_since'     => '6.9',
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://core.trac.wordpress.org/ticket/64146',
+			),
+			'core/get-environment-info'         => array(
+				'name'           => 'core/get-environment-info',
+				'class'          => Info\Get_Environment_Info::class,
+				'category'       => 'site',
+				'tier'           => self::TIER_CORE,
+				'min_wp_version' => '6.9',
+				'core_since'     => '6.9',
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://core.trac.wordpress.org/ticket/64146',
+			),
 			'core/content-query'                => array(
 				'name'           => 'core/content-query',
 				/*
@@ -88,42 +122,45 @@ final class Manifest {
 			 * The write trio below is a faithful port of WordPress/ai PR #1025
 			 * (author @jorgefilipecosta), on the package's dotted field paths.
 			 *
-			 * Tier: the PR is a filed core proposal, not landed core, so the
-			 * trio is stable (§7.2: a `core/` name is adopted at proposal
-			 * filing). The entries flip to core with `core_since` set once
-			 * the abilities land in an actual WordPress release.
+			 * Tier: experimental, incubating under the `core-experimental/`
+			 * prefix. Unlike the other incubating ports, the trio has already
+			 * spent time one tier up: the package carried it under tier
+			 * stable and the core/ prefix from the 0.1.0 release. They were
+			 * returned to experimental in #33 pending finalization of the
+			 * canonical forms in a WordPress release . `renamed_from` records
+			 * the core/ names the 0.1.0 release carried.
 			 */
-			'core/content-create'               => array(
-				'name'           => 'core/content-create',
+			'core-experimental/content-create'  => array(
+				'name'           => 'core-experimental/content-create',
 				'class'          => Content\Content_Create::class,
 				'category'       => 'content',
-				'tier'           => self::TIER_STABLE,
+				'tier'           => self::TIER_EXPERIMENTAL,
 				'min_wp_version' => '6.9',
 				'core_since'     => null,
 				'requires'       => array( 'show_in_abilities' ),
-				'renamed_from'   => null,
+				'renamed_from'   => 'core/content-create',
 				'proposal'       => 'https://github.com/WordPress/ai/pull/1025',
 			),
-			'core/content-update'               => array(
-				'name'           => 'core/content-update',
+			'core-experimental/content-update'  => array(
+				'name'           => 'core-experimental/content-update',
 				'class'          => Content\Content_Update::class,
 				'category'       => 'content',
-				'tier'           => self::TIER_STABLE,
+				'tier'           => self::TIER_EXPERIMENTAL,
 				'min_wp_version' => '6.9',
 				'core_since'     => null,
 				'requires'       => array( 'show_in_abilities' ),
-				'renamed_from'   => null,
+				'renamed_from'   => 'core/content-update',
 				'proposal'       => 'https://github.com/WordPress/ai/pull/1025',
 			),
-			'core/content-delete'               => array(
-				'name'           => 'core/content-delete',
+			'core-experimental/content-delete'  => array(
+				'name'           => 'core-experimental/content-delete',
 				'class'          => Content\Content_Delete::class,
 				'category'       => 'content',
-				'tier'           => self::TIER_STABLE,
+				'tier'           => self::TIER_EXPERIMENTAL,
 				'min_wp_version' => '6.9',
 				'core_since'     => null,
 				'requires'       => array( 'show_in_abilities' ),
-				'renamed_from'   => null,
+				'renamed_from'   => 'core/content-delete',
 				'proposal'       => 'https://github.com/WordPress/ai/pull/1025',
 			),
 			/*

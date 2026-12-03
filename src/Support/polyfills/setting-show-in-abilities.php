@@ -49,6 +49,7 @@
  * again, and Features::is_available() reports the native support.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 
 /**

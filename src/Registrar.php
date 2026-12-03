@@ -32,6 +32,7 @@ use WordPress\Abilities\Support\Features;
  * category (7.2+ core, a trunk-snapshot API, or the consumer itself), and a
  * consumer filter can decline the package's declarations entirely:
  * {@see CATEGORIES_FILTER}.
+ * @since 0.1.0
  */
 final class Registrar {
 

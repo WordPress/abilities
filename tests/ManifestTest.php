@@ -144,17 +144,23 @@ final class ManifestTest extends TestCase {
 	 * Version-sync check.
 	 *
 	 * composer.json intentionally carries no version field (WP0 finding);
-	 * Manifest::VERSION is the single source of truth and must match the
-	 * newest git tag when any exist (CI-sync check), else the seed 0.1.0.
+	 * Manifest::VERSION is the single source of truth. It may run ahead of
+	 * the newest git tag — a release branch bumps it before the tag is cut —
+	 * but must never be older than that tag (CI-sync check), or than the
+	 * seed 0.1.0 when no tags exist (as in a shallow, tag-less checkout).
 	 */
-	public function test_version_matches_newest_git_tag_or_seed(): void {
+	public function test_version_not_older_than_newest_git_tag_or_seed(): void {
 		$raw     = shell_exec( 'git describe --tags --abbrev=0 2>/dev/null' );
 		$tag     = is_string( $raw ) ? (string) preg_replace( '/^v(?=\d)/', '', trim( $raw ) ) : '';
+		$floor   = '' === $tag ? '0.1.0' : $tag;
 		$message = 'composer.json has no version field; Manifest::VERSION is the source of truth.';
-		if ( '' === $tag ) {
-			self::assertSame( '0.1.0', Manifest::VERSION, 'No git tags exist: ' . $message );
-		} else {
-			self::assertSame( $tag, Manifest::VERSION, 'Newest git tag must match Manifest::VERSION: ' . $message );
-		}
+		self::assertTrue(
+			version_compare( Manifest::VERSION, $floor, '>=' ),
+			sprintf(
+				'Manifest::VERSION %1$s is older than %2$s: ',
+				Manifest::VERSION,
+				'' === $tag ? 'the 0.1.0 seed (no git tags exist)' : 'the newest git tag ' . $tag
+			) . $message
+		);
 	}
 }

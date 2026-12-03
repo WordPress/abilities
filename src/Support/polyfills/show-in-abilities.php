@@ -30,6 +30,7 @@
  * Features::is_available() reports the native property.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 
 /**

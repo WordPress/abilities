@@ -19,6 +19,7 @@ use WP_Error;
  * the authoring surface.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Term_Update extends Abstract_Term_Write {
 

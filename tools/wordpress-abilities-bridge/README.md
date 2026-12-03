@@ -70,8 +70,8 @@ resolves automatically), or set `WP_ABILITIES_PACKAGE_PATH` / the
 
 Log in as an admin: a "WordPress Abilities Bridge" admin notice reports the
 API provider, the autoloader state, and the registration state of each
-manifest ability (`core/content-query`, `core/content-create`,
-`core/content-update`, `core/content-delete`). Then use your abilities
+manifest ability (`core/content-query`, `core-experimental/content-create`,
+`core-experimental/content-update`, `core-experimental/content-delete`). Then use your abilities
 consumer plugin as usual.
 
 ## Notes

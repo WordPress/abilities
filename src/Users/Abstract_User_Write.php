@@ -38,6 +38,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * access, because the permission callbacks already require it).
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 abstract class Abstract_User_Write extends Abstract_Core_Ability {
 

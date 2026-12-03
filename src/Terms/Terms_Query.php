@@ -39,6 +39,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * emptiness, or included and excluded IDs.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 final class Terms_Query extends Abstract_Core_Ability {
 
