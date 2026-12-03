@@ -382,6 +382,28 @@ final class Manifest {
 				'renamed_from'   => 'wp/term-delete',
 				'proposal'       => 'https://github.com/WordPress/ai/pull/1103',
 			),
+			'core-experimental/plugins-query'   => array(
+				'name'           => 'core-experimental/plugins-query',
+				'class'          => Site\Plugins_Query::class,
+				'category'       => 'site',
+				'tier'           => self::TIER_EXPERIMENTAL,
+				'min_wp_version' => '6.9',
+				'core_since'     => null,
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://github.com/WordPress/abilities/issues/17',
+			),
+			'core-experimental/themes-query'    => array(
+				'name'           => 'core-experimental/themes-query',
+				'class'          => Site\Themes_Query::class,
+				'category'       => 'site',
+				'tier'           => self::TIER_EXPERIMENTAL,
+				'min_wp_version' => '6.9',
+				'core_since'     => null,
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://github.com/WordPress/abilities/issues/17',
+			),
 		);
 	}
 
