@@ -63,6 +63,29 @@ final class Registrar {
 	private const CATEGORIES_FILTER = 'wordpress_abilities_declare_categories';
 
 	/**
+	 * Global selection filter, consulted whenever a candidate ability's
+	 * selection is evaluated.
+	 *
+	 * The consultation happens while try_register() runs — after the core
+	 * stand-down, so a name the registry already provides is never consulted
+	 * for and can never be vetoed — and once more for the deferred window's
+	 * support-feature preload, which evaluates the same selection (see
+	 * queue_feature_preloads()). Every hooked callback receives the ability
+	 * name and its manifest entry alongside a keep seed of true, and the seed
+	 * threads through them in priority order: veto with false, pass through
+	 * by returning $keep unchanged. The outcome resolves at the ability's
+	 * single registration moment, so it is identical no matter which consumer
+	 * calls register_all() first, and callbacks added afterwards cannot change
+	 * the outcome of an ability that already registered: a veto must be in
+	 * place before that moment. There is deliberately no per-call policy
+	 * beside it — no registration method carries selection args — so whatever
+	 * this filter resolves once is every consumer's answer.
+	 *
+	 * @since n.e.x.t
+	 */
+	private const SELECT_FILTER = 'wordpress_abilities_select';
+
+	/**
 	 * Abilities this process has registered, keyed by name.
 	 *
 	 * @var array<string, true>
@@ -84,9 +107,9 @@ final class Registrar {
 	private static $preload_hooked = false;
 
 	/**
-	 * Deferred registrations whose support features to preload: name => selection policy.
+	 * Deferred registrations whose support features to preload, keyed by name.
 	 *
-	 * @var array<string, array<string, mixed>>
+	 * @var array<string, true>
 	 */
 	private static $preloads = array();
 
@@ -96,12 +119,20 @@ final class Registrar {
 	private function __construct() {}
 
 	/**
-	 * Registers all eligible manifest abilities.
+	 * Registers all manifest abilities that selection keeps.
 	 *
 	 * Safe to call before or after the `wp_abilities_api_init` action: when
 	 * the action has fired, registration happens immediately; otherwise it
 	 * is deferred to the action, guarded by a static flag so repeated calls
 	 * queue it only once. Double-consumption by two host plugins is safe.
+	 *
+	 * There is no per-call selection policy. Selection is the package's
+	 * global consultation filter ({@see SELECT_FILTER}): whatever it resolves
+	 * at the moment the abilities register — deferred or immediate — is every
+	 * consumer's answer, so repeated or competing calls among any number of
+	 * consumers produce an identical registry outcome, whichever of them
+	 * calls first. Core-provided names stand down before the filter is ever
+	 * consulted, so they remain non-vetoable.
 	 *
 	 * Also queues the Registrar-owned declarations of the manifest-declared
 	 * ability categories at priority 20 on `wp_abilities_api_categories_init`
@@ -114,21 +145,9 @@ final class Registrar {
 	 * registry boot: categories can only be declared while the categories
 	 * action fires, which happens before `wp_abilities_api_init`.
 	 *
-	 * @param array<string, mixed> $args {
-	 *     Optional. Consumer-side selection policy.
-	 *
-	 *     @type bool           $public_only Optional. Register only abilities
-	 *                                        whose `public` meta is true, for
-	 *                                        MCP-tool style exposure. Default false.
-	 *     @type callable|null  $filter      Optional. Selection policy as
-	 *                                        `fn( string $name, array $entry ): bool`;
-	 *                                        return false to skip an ability. Core-provided
-	 *                                        names resolve before the filter runs, so the
-	 *                                        filter can never veto them.
-	 * }
 	 * @return void
 	 */
-	public static function register_all( array $args = array() ): void {
+	public static function register_all(): void {
 		if ( ! function_exists( 'wp_register_ability' ) ) {
 			_doing_it_wrong(
 				__METHOD__,
@@ -148,11 +167,11 @@ final class Registrar {
 		self::queue_category_declarations();
 
 		if ( did_action( 'wp_abilities_api_init' ) ) {
-			self::register_eligible( $args );
+			self::register_eligible();
 			return;
 		}
 
-		self::queue_feature_preloads( Manifest::names(), $args );
+		self::queue_feature_preloads( Manifest::names() );
 
 		if ( self::$hooked ) {
 			return;
@@ -161,8 +180,8 @@ final class Registrar {
 
 		add_action(
 			'wp_abilities_api_init',
-			static function () use ( $args ): void {
-				self::register_eligible( $args );
+			static function (): void {
+				self::register_eligible();
 			}
 		);
 	}
@@ -176,16 +195,19 @@ final class Registrar {
 	 *
 	 * Also timing-aware: when the API action has not fired yet, the
 	 * registration is deferred to it, guarded per name so repeated calls
-	 * queue it only once, and false is returned for the current call. The return value describes availability, not authorship: true
-	 * when the ability is in the registry afterwards, including when core
-	 * already provides the same name and the package copy self-skips.
+	 * queue it only once, and false is returned for the current call. There
+	 * is no per-call selection policy — selection is the global consultation
+	 * filter, resolved once the registration decision runs (see
+	 * register_all()). The return value describes availability, not
+	 * authorship: true when the ability is in the registry afterwards,
+	 * including when core already provides the same name and the package
+	 * copy self-skips.
 	 *
-	 * @param string               $name The manifest ability name.
-	 * @param array<string, mixed> $args The same selection policy as register_all(). Optional.
+	 * @param string $name The manifest ability name.
 	 * @return bool Whether the ability is available in the registry afterwards,
 	 *              or will be when the deferred registration runs.
 	 */
-	public static function register( string $name, array $args = array() ): bool {
+	public static function register( string $name ): bool {
 		if ( ! function_exists( 'wp_register_ability' ) ) {
 			_doing_it_wrong(
 				__METHOD__,
@@ -210,10 +232,10 @@ final class Registrar {
 		self::queue_category_declarations();
 
 		if ( did_action( 'wp_abilities_api_init' ) ) {
-			return self::try_register( $name, $entry, $args );
+			return self::try_register( $name, $entry );
 		}
 
-		self::queue_feature_preloads( array( $name ), $args );
+		self::queue_feature_preloads( array( $name ) );
 
 		if ( isset( self::$deferred[ $name ] ) ) {
 			return false;
@@ -222,8 +244,8 @@ final class Registrar {
 
 		add_action(
 			'wp_abilities_api_init',
-			static function () use ( $name, $entry, $args ): void {
-				self::try_register( $name, $entry, $args );
+			static function () use ( $name, $entry ): void {
+				self::try_register( $name, $entry );
 			}
 		);
 
@@ -252,14 +274,13 @@ final class Registrar {
 	}
 
 	/**
-	 * Registers every manifest ability that passes the selection policy.
+	 * Registers every manifest ability that selection keeps.
 	 *
-	 * @param array<string, mixed> $args Consumer-side selection policy, see register_all().
 	 * @return void
 	 */
-	private static function register_eligible( array $args ): void {
+	private static function register_eligible(): void {
 		foreach ( Manifest::all() as $name => $entry ) {
-			self::try_register( $name, $entry, $args );
+			self::try_register( $name, $entry );
 		}
 	}
 
@@ -272,15 +293,12 @@ final class Registrar {
 	 * site's own changes at priorities 2-9, such as unregistering a core
 	 * setting, are not undone when the deferred registration loads them.
 	 *
-	 * @param list<string>         $names The manifest ability names being deferred.
-	 * @param array<string, mixed> $args  Consumer-side selection policy, see register_all().
+	 * @param list<string> $names The manifest ability names being deferred.
 	 * @return void
 	 */
-	private static function queue_feature_preloads( array $names, array $args ): void {
+	private static function queue_feature_preloads( array $names ): void {
 		foreach ( $names as $name ) {
-			if ( ! isset( self::$preloads[ $name ] ) ) {
-				self::$preloads[ $name ] = $args;
-			}
+			self::$preloads[ $name ] = true;
 		}
 
 		if ( self::$preload_hooked ) {
@@ -298,14 +316,18 @@ final class Registrar {
 	}
 
 	/**
-	 * Loads the polyfills of the queued abilities the selection policy keeps.
+	 * Loads the polyfills of the queued abilities that selection keeps.
+	 *
+	 * The selection is the same one try_register() later applies (see
+	 * passes_selection()), so the global filter's vetoes keep a vetoed
+	 * ability's polyfill out of the support surface too.
 	 *
 	 * @return void
 	 */
 	private static function preload_features(): void {
-		foreach ( self::$preloads as $name => $args ) {
+		foreach ( array_keys( self::$preloads ) as $name ) {
 			$entry = Manifest::get( $name );
-			if ( null === $entry || ! self::passes_selection( $name, $entry, $args ) ) {
+			if ( null === $entry || ! self::passes_selection( $name, $entry ) ) {
 				continue;
 			}
 
@@ -441,20 +463,21 @@ final class Registrar {
 	 * 1. Registered in this process already: idempotence.
 	 * 2. `wp_has_ability()`: core already provides the name (the core_since
 	 *    mechanism; on 7.2+ the backported trio self-skips). Core-provided
-	 *    names resolve as available before loadability and consumer
-	 *    selection run, so a consumer `filter` can never veto them.
+	 *    names resolve as available before loadability and selection run, so
+	 *    the global filter can never veto them.
 	 * 3. The ability class must be loadable: a stale bundle copy missing a
 	 *    class that the manifest knows simply registers nothing.
-	 * 4. Consumer `filter` selection policy.
+	 * 4. The global selection filter ({@see SELECT_FILTER}): every hooked
+	 *    callback is consulted with the name and the manifest entry; any
+	 *    false vetoes the candidate.
 	 * 5. WordPress version vs. the entry's min_wp_version support floor.
 	 * 6. Support-surface `requires`: every feature must be available,
 	 *    attempting a polyfill load when one exists (already loaded at
 	 *    priority 1 for deferred registrations, see queue_feature_preloads()).
 	 * 7. One probe instance, built once those features are in place and only
-	 *    when something reads it: `public_only` checks the ability's own
-	 *    `public` meta, and an ability that overrides should_register()
-	 *    must agree to be registered (core's register() early return, e.g.
-	 *    nothing to expose).
+	 *    when something reads it: an ability class that overrides
+	 *    should_register() must agree to be registered (core's register()
+	 *    early return, e.g. nothing to expose).
 	 * 8. Registration via the core `ability_class` mechanism, merging
 	 *    provenance meta (stability tier, renamed_from lineage). A null
 	 *    result from core when the ability's manifest-declared category is
@@ -465,24 +488,23 @@ final class Registrar {
 	 *
 	 * @param string               $name  The ability name.
 	 * @param array<string, mixed> $entry The manifest entry.
-	 * @param array<string, mixed> $args  Consumer-side selection policy.
 	 * @return bool Whether the ability is available in the registry afterwards.
 	 */
-	private static function try_register( string $name, array $entry, array $args ): bool {
+	private static function try_register( string $name, array $entry ): bool {
 		// Gate 1: registered in this process already.
 		if ( isset( self::$registered[ $name ] ) ) {
 			return true;
 		}
 
 		// Gate 2: core already provides this ability under the same name.
-		// Availability resolves before loadability and consumer selection,
-		// so a consumer filter can never veto a core-provided name.
+		// Availability resolves before loadability and the global selection
+		// filter, so the filter can never veto a core-provided name.
 		if ( wp_has_ability( $name ) ) {
 			return true;
 		}
 
-		// Gates 3-5: loadable class, consumer selection, support floor.
-		if ( ! self::passes_selection( $name, $entry, $args ) ) {
+		// Gates 3-5: loadable class, global selection filter, support floor.
+		if ( ! self::passes_selection( $name, $entry ) ) {
 			return false;
 		}
 
@@ -493,13 +515,10 @@ final class Registrar {
 			}
 		}
 
-		// Gate 7: a single probe, for public-only selection and readiness.
-		$public_only = ! empty( $args['public_only'] );
-		if ( $public_only || self::overrides_readiness( $entry['class'] ) ) {
+		// Gate 7: readiness probe. One instance, built once the features are
+		// in place and only when something reads it.
+		if ( self::overrides_readiness( $entry['class'] ) ) {
 			$probe = new $entry['class']();
-			if ( $public_only && true !== $probe->get_meta_item( 'public', false ) ) {
-				return false;
-			}
 			if ( ! $probe->should_register() ) {
 				return false;
 			}
@@ -566,21 +585,23 @@ final class Registrar {
 	 * Gates 3-5: the selection checks that need no ability instance.
 	 *
 	 * 3. The ability class must be loadable.
-	 * 4. Consumer `filter` selection policy.
+	 * 4. The global selection filter ({@see SELECT_FILTER}).
 	 * 5. WordPress version vs. the entry's min_wp_version support floor.
 	 *
 	 * @param string               $name  The ability name.
 	 * @param array<string, mixed> $entry The manifest entry.
-	 * @param array<string, mixed> $args  Consumer-side selection policy.
 	 * @return bool Whether the ability passes all three.
 	 */
-	private static function passes_selection( string $name, array $entry, array $args ): bool {
+	private static function passes_selection( string $name, array $entry ): bool {
 		if ( ! class_exists( $entry['class'] ) ) {
 			return false;
 		}
 
-		$filter = isset( $args['filter'] ) && is_callable( $args['filter'] ) ? $args['filter'] : null;
-		if ( null !== $filter && ! (bool) $filter( $name, $entry ) ) {
+		// Gate 4: the global consultation filter — every hooked callback sees
+		// the keep seed, the name, and the manifest entry, and any false
+		// vetoes the candidate. Core-provided names never reach it: this runs
+		// only after try_register()'s Gate 2 stand-down.
+		if ( ! (bool) apply_filters( self::SELECT_FILTER, true, $name, $entry ) ) {
 			return false;
 		}
 
