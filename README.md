@@ -67,7 +67,7 @@ package has no opinion.)*
      ```php
      // Plugin file scope, before anything touches the package's classes.
      require_once __DIR__ . '/vendor/wordpress/abilities/wordpress-abilities-loader.php';
-     wordpress_abilities_register( '0.1.0', __DIR__ . '/vendor/wordpress/abilities' );
+     wordpress_abilities_register( '0.2.0', __DIR__ . '/vendor/wordpress/abilities' );
      ```
 
      - **Newest wins.** Every bundled copy registers the same way; a single
