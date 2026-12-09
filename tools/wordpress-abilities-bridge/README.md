@@ -45,8 +45,9 @@ Then activate **WordPress Abilities Bridge** in wp-admin → Plugins.
    provided later in the boot; the registry is initialized eagerly on
    `init` so registration happens deterministically.
 5. **Categories** — the Registrar declares the manifest-declared categories
-   (`content`) on `wp_abilities_api_categories_init` at priority 20; no
-   category backfill is carried here. To own category registration yourself:
+   (`site`, `user`, `content`, and `media`) on `wp_abilities_api_categories_init`
+   at priority 20; no category backfill is carried here. To own category
+   registration yourself:
    `add_filter( 'wordpress_abilities_declare_categories', '__return_false' )`,
    then register them during the categories action.
 6. **Status**: an admin notice (manage_options) shows the resolved package
@@ -69,9 +70,8 @@ resolves automatically), or set `WP_ABILITIES_PACKAGE_PATH` / the
 ## Verify it worked
 
 Log in as an admin: a "WordPress Abilities Bridge" admin notice reports the
-API provider, the autoloader state, and the registration state of each
-manifest ability (`core/content-query`, `core-experimental/content-create`,
-`core-experimental/content-update`, `core-experimental/content-delete`). Then use your abilities
+API provider, the autoloader state, and the registration state of every
+ability in [`Manifest`](../../src/Manifest.php). Then use your abilities
 consumer plugin as usual.
 
 ## Notes
