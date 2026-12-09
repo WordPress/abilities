@@ -1,0 +1,32 @@
+# Automatically normalize line endings.
+* text=auto
+
+# Files and directories to exclude from distributed package archives (export-ignore).
+# These are omitted from GitHub/Packagist archives to keep Composer installs lean.
+
+# Development, test, and tooling directories.
+/.github/ export-ignore
+/.stubs/ export-ignore
+/bin/ export-ignore
+/tests/ export-ignore
+/tools/ export-ignore
+
+# PHP coding standards, static analysis, and test configs.
+/composer.lock export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+
+# Exclude dotfiles in the repository root (.editorconfig, .gitattributes, .gitignore, .wp-env.*.json).
+/.* export-ignore
+
+# Mark repository documentation for GitHub Linguist and exclude non-runtime docs from archives.
+/CHANGELOG.md linguist-documentation export-ignore
+/CONTRIBUTING.md linguist-documentation export-ignore
+/KNOWN-ISSUES.md linguist-documentation export-ignore
+/NAME-LIFECYCLE.md linguist-documentation export-ignore
+/SECURITY.md linguist-documentation export-ignore
+
+# Keep license and readme in distributed archives.
+/LICENSE linguist-documentation
+/README.md linguist-documentation
