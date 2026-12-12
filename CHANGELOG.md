@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased] - TBD
 
+### Changed
+
+- Exclude test, tooling, configuration, and repository meta files from distributed package archives via `.gitattributes` ([issue #56](https://github.com/WordPress/abilities/issues/56)).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
