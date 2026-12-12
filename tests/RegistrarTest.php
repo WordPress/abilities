@@ -6,10 +6,11 @@
  * therefore sequenced deliberately. Only one manifest name
  * (`core/content-query`) may itself be core-provided on trunk (the package
  * copy then self-skips before the gates below it run), so the gate paths
- * that need a package-owned, non-public vehicle — the version floor and
- * `public_only` selection — drive the synthetic `test/registrar-synthetic`
- * entry through the engine's own registration funnel. Its `test/` prefix
- * can never collide with real manifest growth (`core/` or `core-experimental/` entries).
+ * that need a package-owned vehicle — the version floor and the global
+ * `wordpress_abilities_select` filter — drive the synthetic
+ * `test/registrar-synthetic` entry through the engine's own registration
+ * funnel. Its `test/` prefix can never collide with real manifest growth
+ * (`core/` or `core-experimental/` entries).
  *
  * P8 adds category ownership to the same sequencing: the Registrar must
  * declare the manifest-declared categories itself, at priority 20 on
@@ -250,8 +251,8 @@ final class RegistrarTest extends TestCase {
 			 * structure per file, and the vehicle never needs a file of its
 			 * own. PHP registers anonymous classes in the class table under
 			 * a generated name, so the engine's `new $entry['class']()` probe
-			 * and registration paths run verbatim. Authors public=false, the
-			 * vehicle for the public_only selection gate.
+			 * and registration paths run verbatim. Authors public=false, a
+			 * non-public meta shape the registry accepts.
 			 */
 			$ability = new class() extends Abstract_Core_Ability {
 
@@ -319,8 +320,7 @@ final class RegistrarTest extends TestCase {
 				}
 
 				/**
-				 * The ability meta: authors public=false, the vehicle for
-				 * the public_only selection gate.
+				 * The ability meta: public=false, a non-public meta shape.
 				 */
 				protected function ability_meta(): array {
 					return array( 'public' => false );
@@ -378,11 +378,10 @@ final class RegistrarTest extends TestCase {
 	 * point calls — so the gate chain runs exactly as it would for a real
 	 * manifest entry.
 	 *
-	 * @param array<string, mixed> $args Consumer-side selection policy.
 	 * @return bool The try_register() result.
 	 */
-	private static function try_register_synthetic( array $args = array() ): bool {
-		return self::try_register_entry( self::SYNTHETIC_NAME, self::synthetic_entry(), $args );
+	private static function try_register_synthetic(): bool {
+		return self::try_register_entry( self::SYNTHETIC_NAME, self::synthetic_entry() );
 	}
 
 	/**
@@ -394,13 +393,12 @@ final class RegistrarTest extends TestCase {
 	 *
 	 * @param string               $name  The registration name for the entry.
 	 * @param array<string, mixed> $entry The manifest-shaped entry.
-	 * @param array<string, mixed> $args  Consumer-side selection policy.
 	 * @return bool The try_register() result.
 	 */
-	private static function try_register_entry( string $name, array $entry, array $args = array() ): bool {
+	private static function try_register_entry( string $name, array $entry ): bool {
 		$method = new ReflectionMethod( Registrar::class, 'try_register' );
 		$method->setAccessible( true ); // No-op on PHP 8.1+, required on 7.4.
-		return (bool) $method->invoke( null, $name, $entry, $args );
+		return (bool) $method->invoke( null, $name, $entry );
 	}
 
 	/**
@@ -510,45 +508,34 @@ final class RegistrarTest extends TestCase {
 	}
 
 	/**
-	 * 3. Post-init negative gates: public_only selection and the consumer
-	 * 'filter' callable (which receives name + manifest entry). Per the
-	 * HANDOFF §6.3 gate order, the core-provided skip precedes consumer
-	 * selection: a filter can never veto a core-provided name, and is
-	 * never even consulted for one.
+	 * 3. Post-init negative gates: the global selection filter receives the
+	 * keep seed, the ability name, and the manifest entry. Per the HANDOFF
+	 * §6.3 gate order, the core-provided skip precedes selection — the
+	 * core-provided case carries its own deterministic test below.
 	 */
-	public function test_public_only_and_consumer_filter_gates(): void {
-		// The synthetic ability authors public=false.
-		self::assertFalse( self::try_register_synthetic( array( 'public_only' => true ) ), 'public_only skipped the non-public ability.' );
-		self::assertFalse( wp_has_ability( self::SYNTHETIC_NAME ) );
-
+	public function test_selection_filter_receives_name_and_entry_and_vetoes(): void {
 		$captured = array();
-		$filter   = static function ( string $name, array $entry ) use ( &$captured ): bool {
+		$veto     = static function ( $keep, string $name, array $entry ) use ( &$captured ) {
 			$captured[] = array( $name, $entry );
 			return false;
 		};
+		add_filter( 'wordpress_abilities_select', $veto, 10, 3 );
 
-		/*
-		 * The consumer filter veto, driven through a name core never
-		 * provides: only the tier-core backports (`core/content-query`,
-		 * `core/settings-get`, `core/users-query`) can be core-provided (on
-		 * trunk), so this path is deterministic on both envs — and the
-		 * first init window ran under the version floor, so the name is
-		 * not in-process registered here either.
-		 */
-		self::assertFalse( Registrar::register( 'core-experimental/content-create', array( 'filter' => $filter ) ), 'Consumer filter returning false skips.' );
-		self::assertCount( 1, $captured, 'The filter receives exactly the attempted ability.' );
-		self::assertSame( 'core-experimental/content-create', $captured[0][0] );
-		self::assertSame( Manifest::get( 'core-experimental/content-create' ), $captured[0][1], 'The filter receives the manifest entry.' );
-
-		/*
-		 * P7 core-skip precedence: on a host where core itself provides
-		 * `core/content-query` (trunk), the skip gate resolves the name
-		 * before consumer selection runs — the veto filter above is never
-		 * consulted for it.
-		 */
-		if ( wp_has_ability( 'core/content-query' ) ) {
-			self::assertTrue( Registrar::register( 'core/content-query', array( 'filter' => $filter ) ), 'A consumer filter cannot veto a core-provided name.' );
-			self::assertCount( 1, $captured, 'The filter is never consulted for a core-provided name.' );
+		try {
+			/*
+			 * The veto drives through a name core never provides: only the
+			 * tier-core backports (`core/content-query`, `core/settings-get`,
+			 * `core/users-query`) can be core-provided (on trunk), so this
+			 * path is deterministic on both envs — and the first init window
+			 * ran under the version floor, so the name is not in-process
+			 * registered here either.
+			 */
+			self::assertFalse( Registrar::register( 'core-experimental/content-create' ), 'The selection filter returning false skips.' );
+			self::assertCount( 1, $captured, 'The filter receives exactly the attempted ability.' );
+			self::assertSame( 'core-experimental/content-create', $captured[0][0] );
+			self::assertSame( Manifest::get( 'core-experimental/content-create' ), $captured[0][1], 'The filter receives the manifest entry.' );
+		} finally {
+			remove_filter( 'wordpress_abilities_select', $veto, 10 );
 		}
 		self::reset_wrong_usage();
 
@@ -626,15 +613,15 @@ final class RegistrarTest extends TestCase {
 	}
 
 	/**
-	 * 6. P7 core-skip precedence (HANDOFF §6.3 bullet 3): the
-	 * core-provided skip gate precedes consumer selection, so a `filter`
-	 * can never veto a name the registry already provides. Simulates the
-	 * WP 7.2+ host state (core registered `core/content-query`; the
-	 * package's in-process bookkeeping is empty, fresh-consumer style as
-	 * in test 5): the name must resolve as available and the filter must
-	 * never be consulted.
+	 * 6. P7 core-skip precedence (HANDOFF §6.3 bullet 3): the core-provided
+	 * skip gate precedes selection, so the global filter can never veto a
+	 * name the registry already provides, and is never even consulted for
+	 * one. Simulates the WP 7.2+ host state (core registered
+	 * `core/content-query`; the package's in-process bookkeeping is empty,
+	 * fresh-consumer style as in test 5): the name must resolve as
+	 * available and the filter must never see the call.
 	 */
-	public function test_consumer_filter_cannot_veto_core_provided_name(): void {
+	public function test_selection_filter_cannot_veto_core_provided_name(): void {
 		self::assertTrue( wp_has_ability( 'core/content-query' ), 'Precondition: the name is registry-resident (registered earlier in this boot).' );
 
 		// Fresh-consumer bookkeeping: registry-resident, not in-process.
@@ -644,15 +631,156 @@ final class RegistrarTest extends TestCase {
 		self::reset_wrong_usage();
 
 		$captured = array();
-		$filter   = static function ( string $name, array $entry ) use ( &$captured ): bool {
-			$captured[] = array( $name, $entry );
+		$veto     = static function ( $keep, string $name, array $entry ) use ( &$captured ) {
+			$captured[] = $name;
 			return false;
 		};
 
-		self::assertTrue( Registrar::register( 'core/content-query', array( 'filter' => $filter ) ), 'A consumer filter cannot veto a name the registry already provides.' );
-		self::assertCount( 0, $captured, 'The filter is never consulted for a registry-resident name.' );
-		self::assertTrue( Registrar::is_registered( 'core/content-query' ), 'The core-provided name resolves as available (availability, not authorship).' );
+		try {
+			add_filter( 'wordpress_abilities_select', $veto, 10, 3 );
 
+			self::assertTrue( Registrar::register( 'core/content-query' ), 'The global filter cannot veto a name the registry already provides.' );
+			self::assertCount( 0, $captured, 'The filter is never consulted for a registry-resident name.' );
+			self::assertTrue( Registrar::is_registered( 'core/content-query' ), 'The core-provided name resolves as available (availability, not authorship).' );
+		} finally {
+			remove_filter( 'wordpress_abilities_select', $veto, 10 );
+		}
+
+		self::assert_no_wrong_usage();
+	}
+
+	/**
+	 * 6b. The selection outcome does not depend on who calls first or how:
+	 * a veto hooked before the boot keeps the ability out for the deferred
+	 * caller (which under per-call args won first-caller-wins) and for the
+	 * in-window caller (whose register_all() takes the immediate path once
+	 * the action is firing) alike, and no later re-registration resurrects
+	 * the vetoed name until the veto itself is gone.
+	 */
+	public function test_selection_filter_outcome_is_independent_of_caller_timing(): void {
+		$veto = static function ( $keep, string $name, array $entry ): bool {
+			return 'core-experimental/content-create' === $name ? false : $keep;
+		};
+
+		self::open_fresh_init_window();
+		add_filter( 'wordpress_abilities_select', $veto, 10, 3 );
+
+		// Leg 1, a pre-boot consumer: its registration defers to the boot.
+		Registrar::register_all();
+
+		// Leg 2, a consumer hooked on the init action itself: did_action()
+		// reads 1 while the action fires, so its register_all() takes the
+		// immediate path — the exact shape that disagreed with the deferred
+		// path under per-call args (WordPress/abilities#54).
+		$in_window_consumer = static function (): void {
+			Registrar::register_all();
+		};
+		add_action( 'wp_abilities_api_init', $in_window_consumer, 25 );
+
+		try {
+			WP_Abilities_Registry::get_instance(); // Fires the boot: preload, the deferred registrations, then the in-window re-run.
+		} finally {
+			remove_action( 'wp_abilities_api_init', $in_window_consumer, 25 );
+		}
+
+		self::assertFalse( wp_has_ability( 'core-experimental/content-create' ), 'The veto holds for the deferred caller and the in-window (immediate-path) caller alike.' );
+		foreach ( array( 'core/get-site-info', 'core/content-query', 'core/settings-get', 'core-experimental/settings-update', 'core-experimental/media-query', 'core-experimental/terms-query' ) as $kept_ability ) {
+			self::assertTrue( wp_has_ability( $kept_ability ), "The veto only removed its one target ({$kept_ability} stayed registered)." );
+		}
+
+		// A later immediate-path call over the now-settled registry agrees
+		// too: the resident abilities stand down at Gates 1-2, and the one
+		// missing candidate is consulted and vetoed exactly as during the
+		// boot's own registrations.
+		Registrar::register_all();
+
+		remove_filter( 'wordpress_abilities_select', $veto, 10 );
+
+		self::assertFalse( wp_has_ability( 'core-experimental/content-create' ), 'The immediate path over the settled registry honors the same veto.' );
+		self::assert_no_wrong_usage();
+	}
+
+	/**
+	 * 6c. Consumers compose through the one filter: two vetoes at different
+	 * priorities both hold, and a callback that takes no position returns
+	 * `$keep` unchanged — the documented contract (WordPress/abilities#54) —
+	 * which can never erase an earlier veto, because the earlier callback's
+	 * false threads through it. Every hooked callback still runs for every
+	 * consulted candidate, vetoed or not.
+	 */
+	public function test_selection_filter_callbacks_compose(): void {
+		$captured      = array();
+		$veto_media    = static function ( $keep, string $name ): bool {
+			return 'core-experimental/media-delete' === $name ? false : $keep;
+		};
+		$veto_settings = static function ( $keep, string $name ): bool {
+			return 'core-experimental/settings-update' === $name ? false : $keep;
+		};
+		$observer      = static function ( $keep, string $name ) use ( &$captured ) {
+			$captured[] = $name;
+			return $keep;
+		};
+
+		self::open_fresh_init_window();
+		add_filter( 'wordpress_abilities_select', $veto_media, 10, 2 );
+		add_filter( 'wordpress_abilities_select', $veto_settings, 20, 2 );
+		add_filter( 'wordpress_abilities_select', $observer, 30, 2 );
+
+		try {
+			Registrar::register_all(); // Defers; the boot resolves everything through the three callbacks.
+			WP_Abilities_Registry::get_instance();
+		} finally {
+			remove_filter( 'wordpress_abilities_select', $veto_media, 10 );
+			remove_filter( 'wordpress_abilities_select', $veto_settings, 20 );
+			remove_filter( 'wordpress_abilities_select', $observer, 30 );
+		}
+
+		self::assertFalse( wp_has_ability( 'core-experimental/media-delete' ), 'The first consumer vetoed media-delete.' );
+		self::assertFalse( wp_has_ability( 'core-experimental/settings-update' ), 'The second consumer vetoed settings-update.' );
+		self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'The no-position callback kept the untouched abilities.' );
+		self::assertTrue( wp_has_ability( 'core/settings-get' ), 'The no-position callback kept the untouched abilities.' );
+
+		self::assertContains( 'core-experimental/media-delete', $captured, 'The observer ran even after the earlier consumer vetoed the candidate.' );
+		self::assertContains( 'core-experimental/settings-update', $captured, 'The observer ran even after the earlier consumer vetoed the candidate.' );
+		self::assert_no_wrong_usage();
+	}
+
+	/**
+	 * 6d. Registration is once per ability: callbacks hooked after an ability
+	 * already registered cannot un-register it, and a settled registry never
+	 * even consults the filter — every candidate stands down at Gates 1-2
+	 * (in-process or registry-resident) before selection runs.
+	 */
+	public function test_selection_filter_may_not_affect_already_registered_names(): void {
+		// Settle a full boot: every manifest ability registered, no vetoes.
+		self::open_fresh_init_window();
+		Registrar::register_all();
+		WP_Abilities_Registry::get_instance();
+		self::assertTrue( wp_has_ability( 'core-experimental/media-delete' ), 'Precondition: the boot registered the manifest without vetoes.' );
+
+		// Fresh-consumer bookkeeping: everything registry-resident, nothing
+		// in-process — the Gate-2 stand-down path for every single name.
+		$state = new ReflectionProperty( Registrar::class, 'registered' );
+		$state->setValue( null, array() );
+
+		self::reset_wrong_usage();
+
+		$captured = array();
+		$veto_all = static function ( $keep, string $name, array $entry ) use ( &$captured ) {
+			$captured[] = $name;
+			return false;
+		};
+		add_filter( 'wordpress_abilities_select', $veto_all, 10, 3 );
+
+		try {
+			Registrar::register_all(); // Post-boot: the immediate path over the settled registry.
+		} finally {
+			remove_filter( 'wordpress_abilities_select', $veto_all, 10 );
+		}
+
+		self::assertCount( 0, $captured, 'A settled registry consults the filter for no candidate.' );
+		self::assertTrue( wp_has_ability( 'core-experimental/media-delete' ), 'An already-registered ability is unaffected by a later veto.' );
+		self::assertTrue( Registrar::is_registered( 'core-experimental/media-delete' ), 'Registration remains recorded.' );
 		self::assert_no_wrong_usage();
 	}
 
@@ -1153,7 +1281,10 @@ final class RegistrarTest extends TestCase {
 	/**
 	 * 11. Deferred registrations preload their support features at priority 1
 	 * of `wp_abilities_api_init`, where core prepares its own support surface
-	 * on 7.2+, so a site's changes at priorities 2-9 are not undone.
+	 * on 7.2+, so a site's changes at priorities 2-9 are not undone. The
+	 * preload evaluates the same selection the registration will — including
+	 * the global `wordpress_abilities_select` filter, consulted live — so a
+	 * veto hooked before the boot keeps the vetoed ability's polyfill out too.
 	 */
 	public function test_deferred_registration_preloads_features_at_priority_one(): void {
 		$preload_hooked = new ReflectionProperty( Registrar::class, 'preload_hooked' );
@@ -1168,23 +1299,31 @@ final class RegistrarTest extends TestCase {
 		$hook   = $GLOBALS['wp_filter']['wp_abilities_api_init'] ?? null;
 		$before = $hook ? count( $hook->callbacks[1] ?? array() ) : 0;
 
-		$vetoed = static function ( string $name ): bool {
-			return 'core-experimental/content-create' !== $name;
+		// The global veto must be hooked before the boot: the preload at
+		// priority 1 and the registrations itself consult it live.
+		$veto = static function ( $keep, string $name, array $entry ): bool {
+			return 'core-experimental/content-create' === $name ? false : $keep;
 		};
-		Registrar::register_all( array( 'filter' => $vetoed ) );
+		add_filter( 'wordpress_abilities_select', $veto, 10, 3 );
+
+		Registrar::register_all();
 		Registrar::register( 'core/settings-get' );
 
 		self::assertCount( $before + 1, $GLOBALS['wp_filter']['wp_abilities_api_init']->callbacks[1], 'One preload callback is queued at priority 1.' );
 		self::assertSame( Manifest::names(), array_keys( $preloads->getValue() ), 'Every deferred name is queued once.' );
-		self::assertSame( array( 'filter' => $vetoed ), $preloads->getValue()['core/settings-get'], 'The first queued selection policy is kept.' );
 
-		self::reset_wrong_usage();
-		self::silence_notices(
-			static function (): void {
-				WP_Abilities_Registry::get_instance(); // Re-fires wp_abilities_api_init: preload, then the deferred registrations.
-			}
-		);
-		self::assertTrue( wp_has_ability( 'core/settings-get' ), 'The deferred registration runs after the preload.' );
+		try {
+			self::reset_wrong_usage();
+			self::silence_notices(
+				static function (): void {
+					WP_Abilities_Registry::get_instance(); // Re-fires wp_abilities_api_init: preload, then the deferred registrations.
+				}
+			);
+			self::assertTrue( wp_has_ability( 'core/settings-get' ), 'The deferred registration runs after the preload.' );
+			self::assertFalse( wp_has_ability( 'core-experimental/content-create' ), 'The hooked veto keeps the vetoed ability out of the same window.' );
+		} finally {
+			remove_filter( 'wordpress_abilities_select', $veto, 10 );
+		}
 
 		// Restore the settled registry for the following suites.
 		self::open_fresh_init_window();

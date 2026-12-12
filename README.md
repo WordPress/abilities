@@ -31,10 +31,12 @@ bootstraps itself.
 | `Abstract_Core_Ability` | Base class every ability extends. Abilities are written core-landing-ready: self-contained, closures for callbacks, core coding style, text domain `default`, no plugin helpers, no AI plumbing. |
 
 The Registrar skips any ability that core already provides (`wp_has_ability()`),
-so the same package copy is safe on older and newer WordPress alike. It also
-accepts consumer-side selection args (`public_only`, a `filter` callable for
-`register_all()`). Registration is never automatic: nothing registers until a
-consumer calls the Registrar.
+so the same package copy is safe on older and newer WordPress alike. Selection
+is global: the `wordpress_abilities_select` filter is consulted for every
+candidate at its registration moment — a callback returning `false` vetoes it,
+and core-provided names stand down before the filter ever runs (a veto can
+never strip a core-provided ability). Registration is never automatic: nothing
+registers until a consumer calls the Registrar.
 
 ## Consuming this package
 
@@ -108,6 +110,31 @@ package has no opinion.)*
    those categories (WordPress < 7.2), the first Registrar call must
    precede the registry boot, i.e. before anything calls an abilities API
    function. What exists is the manifest; **when it's on is your policy**.
+
+   **Selecting abilities** is one package-level filter, consulted once per
+   ability at its registration moment:
+
+   ```php
+   // "Block media-delete" — regardless of which plugin triggers registration:
+   add_filter( 'wordpress_abilities_select', function ( $keep, $name, $entry ) {
+       if ( 'core-experimental/media-delete' === $name ) {
+           return false;
+       }
+
+       return $keep;
+   }, 10, 3 );
+   ```
+
+   Every hooked callback composes in priority order: veto with `false`, pass
+   through by returning `$keep` unchanged. There is no per-call policy — the
+   registration methods carry no arguments — so every consumer's callbacks
+   decide at the same moment, and the outcome is identical no matter which
+   consumer calls `register_all()` first. A veto must be hooked **before the
+   ability's registration moment** (the instant its one registration runs,
+   deferred or immediate); callbacks added afterwards have no effect on an
+   ability that already registered. If you are not worried about an ability's
+   existence per se, scope its exposure where you bridge it instead — e.g.
+   when deciding which abilities surface as MCP tools.
 3. **Ship `vendor/` in your distribution** — don't require end-users to run
    Composer.
 

@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased] - TBD
 
+### Added
+
+- A global selection filter, `wordpress_abilities_select`, consulted for every candidate ability at its registration moment, after the core stand-down: veto with `false`, pass through with the seeded `$keep`, and core-provided names are never consulted ([#55](https://github.com/WordPress/abilities/pull/55)).
+
+### Removed
+
+- **Breaking:** Dropped the `$args` selection policy from `Registrar::register_all()` and `Registrar::register()`, including `public_only`: selection now resolves wholly through the global `wordpress_abilities_select` filter, so repeated or competing registration calls produce an identical outcome regardless of which consumer calls first. Site-level exposure scoping moves to the consumer's transport layer ([#55](https://github.com/WordPress/abilities/pull/55)).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
