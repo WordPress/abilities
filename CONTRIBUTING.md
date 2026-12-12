@@ -130,8 +130,35 @@ composer run lint:phpcs
 composer run lint:phpstan
 composer run verify:manifest
 composer run verify:coreify
-composer test
+composer test                # requires WP_TESTS_DIR or WP_PHPUNIT__TESTS_DIR; see wp-env below
 ```
+
+### Running the tests in wp-env
+
+`composer test` runs `phpunit` directly on the host, which requires a local WordPress core test suite pointed to by `WP_TESTS_DIR` or `WP_PHPUNIT__TESTS_DIR` (see `tests/bootstrap.php`). Locally and in CI, PHPUnit runs inside `wp-env` using `.wp-env.stable.json` (latest stable WordPress) and `.wp-env.trunk.json` (WordPress trunk):
+
+```bash
+# Latest stable WordPress:
+npx @wordpress/env start --config=.wp-env.stable.json --update
+npx @wordpress/env run tests-cli --config=.wp-env.stable.json bash -c "cd wp-content/plugins/wordpress-abilities && vendor/bin/phpunit"
+
+# WordPress trunk:
+npx @wordpress/env start --config=.wp-env.trunk.json --update
+npx @wordpress/env run tests-cli --config=.wp-env.trunk.json bash -c "cd wp-content/plugins/wordpress-abilities && vendor/bin/phpunit"
+```
+
+Pass the same `--config` flag to every `wp-env` call (`start`, `run`, `stop`, `destroy`), because the repository has no default `.wp-env.json` and `run` re-resolves the environment from `--config`. Test against both `.wp-env.stable.json` and `.wp-env.trunk.json` before submitting a PR (`vendor/` comes from the host `composer install` mapped into `wp-content/plugins/wordpress-abilities`).
+
+### Trying the abilities on a local site
+
+This package is a Composer library (`"type": "library"`), not a WordPress plugin — cloning it directly into `wp-content/plugins/` will not register a plugin in WordPress. To try the manifest abilities on a local WordPress 6.9+ site (for example alongside an MCP or AI consumer plugin), symlink the test bridge plugin into your test site's plugins directory and activate **WordPress Abilities Bridge** in wp-admin → Plugins:
+
+```bash
+ln -s /path/to/wordpress-abilities/tools/wordpress-abilities-bridge \
+      ~/LocalWP/YOUR-SITE/app/public/wp-content/plugins/wordpress-abilities-bridge
+```
+
+The bridge plugin is **for local testing only** — never ship or use it in production. See [`tools/wordpress-abilities-bridge/README.md`](tools/wordpress-abilities-bridge/README.md) for copy/zip instructions, path overrides (`WP_ABILITIES_PACKAGE_PATH` / `wp_abilities_bridge_package_path`), and verification details.
 
 ## Merging PRs
 

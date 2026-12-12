@@ -164,7 +164,7 @@ composer test                # PHPUnit (wp-env based: trunk + latest-stable envi
 composer run verify:manifest # tier/prefix and manifest consistency rules
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md#local-workflow) for the `wp-env` test commands and full local workflow before opening a pull request. Because `wordpress/abilities` is a Composer library rather than a plugin, use the test bridge plugin in [`tools/wordpress-abilities-bridge/`](tools/wordpress-abilities-bridge/README.md) (local testing only) to try the abilities on a local WordPress 6.9+ site.
 
 ## Maintainers
 
