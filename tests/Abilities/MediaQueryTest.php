@@ -226,6 +226,25 @@ final class MediaQueryTest extends TestCase {
 	}
 
 	/**
+	 * Asserts the WP_Error core returns when an ability's output fails its output schema.
+	 *
+	 * Core renamed the error code in r65878 (Core Trac #66433): WordPress 7.2
+	 * and earlier return `ability_invalid_output`, 7.3+ returns `ability_output_schema_mismatch`.
+	 * Either code is accepted so the test passes on both wp-env environments.
+	 *
+	 * @param mixed  $actual The actual result.
+	 * @param string $note   Optional. A note for the failure report.
+	 */
+	private function assert_output_validation_error( $actual, string $note = '' ): void {
+		self::assertInstanceOf( WP_Error::class, $actual, $note . ' Expected an output validation WP_Error.' );
+		self::assertContains(
+			$actual->get_error_code(),
+			array( 'ability_invalid_output', 'ability_output_schema_mismatch' ),
+			$note . ' Got code ' . $actual->get_error_code() . '.'
+		);
+	}
+
+	/**
 	 * Asserts a WP_Error with the exact code, and an optional `status` data value.
 	 *
 	 * @param string           $code   The expected error code.
@@ -1423,18 +1442,16 @@ final class MediaQueryTest extends TestCase {
 
 		$this->log_in_as( 'subscriber' );
 		try {
-			$this->assert_error_response(
-				'ability_invalid_output',
+			$this->assert_output_validation_error(
 				$this->execute(
 					array(
 						'id'     => $attachment_id,
 						'fields' => array( 'description_rendered' ),
 					)
 				),
-				null,
 				'An invalid single item should fail validation.'
 			);
-			$this->assert_error_response( 'ability_invalid_output', $this->execute( array( 'fields' => array( 'description_rendered' ) ) ), null, 'An invalid collection item should fail validation.' );
+			$this->assert_output_validation_error( $this->execute( array( 'fields' => array( 'description_rendered' ) ) ), 'An invalid collection item should fail validation.' );
 		} finally {
 			remove_filter( 'the_content', '__return_null', 99 );
 		}
