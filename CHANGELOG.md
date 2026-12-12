@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased] - TBD
 
+### Added
+
+- Add the read-only `core-experimental/plugins-query` and `core-experimental/themes-query` abilities for the current site.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
