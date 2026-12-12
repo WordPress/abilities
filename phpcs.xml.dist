@@ -4,11 +4,19 @@
 
 	<file>src/</file>
 	<file>tests/</file>
+	<file>wordpress-abilities-loader.php</file>
 	<exclude-pattern>*/tests/Fixtures/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
 	<arg name="parallel" value="8"/>
+
+	<!-- Enforce the declared PHP 7.4 minimum across shipped runtime code. -->
+	<config name="testVersion" value="7.4-"/>
+
+	<rule ref="PHPCompatibilityWP">
+		<exclude-pattern>(^|/)tests/</exclude-pattern>
+	</rule>
 
 	<rule ref="WordPress-Core">
 		<!--

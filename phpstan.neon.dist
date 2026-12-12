@@ -6,6 +6,7 @@ parameters:
 	paths:
 		- src
 		- tests
+		- wordpress-abilities-loader.php
 	excludePaths:
 		analyse:
 			- tests/Fixtures

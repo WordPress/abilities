@@ -14,10 +14,13 @@
         "issues": "https://github.com/WordPress/abilities/issues",
         "source": "https://github.com/WordPress/abilities"
     },  
+    "minimum-stability": "dev",
+    "prefer-stable": true,
     "require": {
         "php": ">=7.4"
     },
     "require-dev": {
+        "phpcompatibility/phpcompatibility-wp": "^3.0.0-alpha3",
         "wp-coding-standards/wpcs": "^3.4",
         "phpstan/phpstan": "^2.2",
         "szepeviktor/phpstan-wordpress": "^2.0",
@@ -31,7 +34,10 @@
     },
     "scripts": {
         "lint:phpcs": "phpcs",
-        "lint:phpstan": "phpstan analyse",
+        "lint:phpstan": [
+            "phpstan analyse",
+            "phpstan analyse -c phpstan-src.neon.dist"
+        ],
         "test": "phpunit",
         "verify:manifest": "php bin/verify-manifest.php",
         "verify:coreify": "php tools/coreify.php --check"

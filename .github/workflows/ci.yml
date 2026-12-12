@@ -1,8 +1,11 @@
 # CI for the wordpress/abilities package.
 #
 # Static jobs run the WP0/WP1 dev tooling (PHP 8.4, matching composer.lock):
-# WPCS phpcs, PHPStan, the §8.3 manifest rule gate (bin/verify-manifest.php),
-# and the coreify round-trip acceptance gate (tools/coreify.php --check).
+# WPCS phpcs (with PHPCompatibilityWP 7.4- on runtime files), PHPStan (full
+# suite + PHP 7.4 floor config on runtime files), the §8.3 manifest rule gate
+# (bin/verify-manifest.php), the coreify round-trip acceptance gate
+# (tools/coreify.php --check), and a PHP 7.4 `php -l` syntax check on shipped
+# runtime files.
 # The phpunit job matrix boots both wp-env configs (.wp-env.trunk.json /
 # .wp-env.stable.json) and runs the suite inside each container.
 
@@ -20,6 +23,29 @@ concurrency:
 permissions: {}
 
 jobs:
+  php-lint:
+    name: PHP 7.4 syntax lint (php -l)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up PHP 7.4
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '7.4'
+          coverage: none
+      - name: Lint shipped runtime PHP files
+        run: |
+          status=0
+          while IFS= read -r -d '' file; do
+            php -l "$file" || status=1
+          done < <(find src wordpress-abilities-loader.php -name '*.php' -print0)
+          exit "$status"
+
   phpcs:
     name: WPCS (WordPress-Core ruleset)
     runs-on: ubuntu-26.04
