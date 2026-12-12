@@ -133,6 +133,10 @@ Full rules, the promotion path, and the rename protocol are in
 
 ### Current abilities
 
+The target shape of every ability — its name, input and output schemas, and
+examples — is in [CORE-SHAPE.md](CORE-SHAPE.md). Where the table below or the
+code differs from it, the code is being updated to match.
+
 | Name | Tier | Category | Notes |
 |---|---|---|---|
 | `core/get-site-info` | core | site | Reads site settings, optionally limited to selected fields. Requires `manage_options`. |
