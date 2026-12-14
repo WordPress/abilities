@@ -691,7 +691,7 @@ final class RegistrarTest extends TestCase {
 		add_action( 'wp_abilities_api_init', $in_window_consumer, 25 );
 
 		try {
-			WP_Abilities_Registry::get_instance(); // Fires the boot: preload, the deferred registrations, then the in-window re-run.
+			WP_Abilities_Registry::get_instance(); // Fires the boot: preload (1), the in-window call (25), then the deferred registrations (99).
 		} finally {
 			remove_action( 'wp_abilities_api_init', $in_window_consumer, 25 );
 		}

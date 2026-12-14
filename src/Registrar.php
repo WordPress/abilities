@@ -80,10 +80,10 @@ final class Registrar {
 	 *
 	 * The consultation happens while try_register() runs — after the core
 	 * stand-down, so a name the registry already provides is never consulted
-	 * for and can never be vetoed — and once more for the deferred window's
-	 * support-feature preload, which evaluates the same selection (see
-	 * queue_feature_preloads()). Every hooked callback receives the ability
-	 * name and its manifest entry alongside a keep seed of true, and the seed
+	 * for and can never be vetoed — and during the deferred window's
+	 * support-feature preload only for entries that actually have missing
+	 * features to polyfill (see queue_feature_preloads()). Every hooked
+	 * callback receives the ability name and its manifest entry alongside a keep seed of true, and the seed
 	 * threads through them in priority order: veto with false, pass through
 	 * by returning $keep unchanged. The outcome resolves at the ability's
 	 * single registration moment, so it is identical no matter which consumer
@@ -334,23 +334,33 @@ final class Registrar {
 	/**
 	 * Loads the polyfills of the queued abilities that selection keeps.
 	 *
-	 * The selection is the same one try_register() later applies (see
-	 * passes_selection()), so the global filter's vetoes keep a vetoed
-	 * ability's polyfill out of the support surface too.
+	 * Only consults passes_selection() for entries that actually have at least
+	 * one missing required feature to polyfill, avoiding unnecessary filter
+	 * consultations for abilities with no polyfill work (including native 7.2+
+	 * support surfaces) while still keeping a vetoed ability's polyfill out.
 	 *
 	 * @return void
 	 */
 	private static function preload_features(): void {
 		foreach ( array_keys( self::$preloads ) as $name ) {
 			$entry = Manifest::get( $name );
-			if ( null === $entry || ! self::passes_selection( $name, $entry ) ) {
+			if ( null === $entry ) {
 				continue;
 			}
 
+			$missing = array();
 			foreach ( (array) $entry['requires'] as $feature ) {
 				if ( ! Features::is_available( $feature ) ) {
-					Features::load_polyfill( $feature );
+					$missing[] = $feature;
 				}
+			}
+
+			if ( array() === $missing || ! self::passes_selection( $name, $entry ) ) {
+				continue;
+			}
+
+			foreach ( $missing as $feature ) {
+				Features::load_polyfill( $feature );
 			}
 		}
 	}
