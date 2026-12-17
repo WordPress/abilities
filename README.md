@@ -160,7 +160,7 @@ Full rules, the promotion path, and the rename protocol are in
 composer install
 composer run lint:phpcs      # WordPress core coding standards, text domain 'default'
 composer run lint:phpstan    # PHPStan + phpstan-wordpress
-composer test                # PHPUnit (wp-env based: trunk + latest-stable environments)
+composer test                # PHPUnit (requires local WP tests; see CONTRIBUTING.md for wp-env)
 composer run verify:manifest # tier/prefix and manifest consistency rules
 ```
 
