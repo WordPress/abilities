@@ -411,6 +411,9 @@ final class RegistrarTest extends TestCase {
 		self::assertSame( 0, did_action( 'wp_abilities_api_init' ), 'The API init action must not have fired yet.' );
 
 		self::reset_wrong_usage();
+		$init_hook      = $GLOBALS['wp_filter']['wp_abilities_api_init'] ?? null;
+		$default_before = $init_hook ? count( $init_hook->callbacks[10] ?? array() ) : 0;
+
 		Registrar::register_all();
 		Registrar::register_all(); // Second pre-init call: static-hook dedupe.
 		self::assert_no_wrong_usage();
@@ -424,6 +427,16 @@ final class RegistrarTest extends TestCase {
 		self::assertFalse( Registrar::register( 'core/content-query' ), 'Repeat pre-init call defers: false.' );
 		$after = array_sum( array_map( 'count', $GLOBALS['wp_filter']['wp_abilities_api_init']->callbacks ) );
 		self::assertSame( $before, $after, 'Repeat pre-init call queues no second closure (per-name dedupe).' );
+		self::assertCount(
+			2,
+			$GLOBALS['wp_filter']['wp_abilities_api_init']->callbacks[99] ?? array(),
+			'Deferred register_all() and register() callbacks queue at priority 99 on wp_abilities_api_init.'
+		);
+		self::assertCount(
+			$default_before,
+			$GLOBALS['wp_filter']['wp_abilities_api_init']->callbacks[10] ?? array(),
+			'Deferred ability registrations do not add callbacks at the default priority 10.'
+		);
 
 		// P8: the Registrar owns the manifest-declared ability categories. The
 		// pre-init calls must have queued the declaring callback at priority
@@ -1196,5 +1209,94 @@ final class RegistrarTest extends TestCase {
 		);
 		self::assertTrue( wp_has_ability( 'core-experimental/content-create' ), 'Restored: the manifest abilities register again for the following suites.' );
 		self::reset_wrong_usage();
+	}
+
+	/**
+	 * 12. Deferred registrations from both register_all() and register() run
+	 * at priority 99 on `wp_abilities_api_init`, so a host or plugin registrar
+	 * hooked at a later priority than 10 (e.g. 20) claims the name first and
+	 * Gate 2 yields to it without emitting `_doing_it_wrong()` notices.
+	 */
+	public function test_deferred_registration_yields_to_later_priority_host_registrar(): void {
+		$target_name    = 'core-experimental/content-create';
+		$companion_name = 'core-experimental/content-delete';
+		$deferred       = new ReflectionProperty( Registrar::class, 'deferred' );
+		$deferred->setAccessible( true ); // No-op on PHP 8.1+, required on 7.4.
+
+		$init_hook          = $GLOBALS['wp_filter']['wp_abilities_api_init'];
+		$saved_late_hooks   = $init_hook->callbacks[99] ?? array();
+		$saved_deferred_map = $deferred->getValue();
+		unset( $init_hook->callbacks[99] );
+
+		$host_registrar = static function () use ( $target_name ): void {
+			wp_register_ability(
+				$target_name,
+				array(
+					'label'               => 'Host-provided content create',
+					'description'         => 'Registered by a host/plugin at priority 20.',
+					'category'            => 'content',
+					'execute_callback'    => static function (): array {
+						return array();
+					},
+					'permission_callback' => static function (): bool {
+						return true;
+					},
+					'meta'                => array(
+						'source' => 'host-plugin',
+					),
+				)
+			);
+		};
+
+		try {
+			self::open_fresh_init_window();
+			$deferred->setValue( null, array() );
+			self::reset_wrong_usage();
+
+			$default_before = count( $init_hook->callbacks[10] ?? array() );
+
+			// Pre-init calls defer to priority 99 on wp_abilities_api_init.
+			Registrar::register_all();
+			self::assertFalse( Registrar::register( $target_name ), 'Pre-init single registration defers.' );
+
+			self::assertCount( $default_before, $init_hook->callbacks[10] ?? array(), 'Neither register_all() nor register() queues at priority 10.' );
+			self::assertCount( 2, $init_hook->callbacks[99] ?? array(), 'Both register_all() and register() queue at priority 99.' );
+
+			// Host/plugin registrar runs at priority 20 (after 10, before 99).
+			add_action( 'wp_abilities_api_init', $host_registrar, 20 );
+
+			WP_Abilities_Registry::get_instance();
+
+			self::assert_no_wrong_usage( 'Host precedence over deferred Registrar registrations must emit no _doing_it_wrong() notices.' );
+
+			$claimed = WP_Abilities_Registry::get_instance()->get_registered( $target_name );
+			self::assertNotNull( $claimed, 'The target manifest ability must be registered.' );
+			self::assertNotInstanceOf( Abstract_Core_Ability::class, $claimed, 'The host registration must win over the package copy.' );
+			self::assertSame( 'Host-provided content create', $claimed->get_label(), 'The host ability label must be preserved.' );
+			self::assertSame( 'host-plugin', $claimed->get_meta_item( 'source' ), 'The host ability meta must be preserved.' );
+			self::assertTrue( Registrar::is_registered( $target_name ), 'Availability still reports true when the host owns the name.' );
+
+			$companion = WP_Abilities_Registry::get_instance()->get_registered( $companion_name );
+			self::assertNotNull( $companion, 'Other manifest abilities must still register via the package at priority 99.' );
+			self::assertSame( 'wordpress/abilities', $companion->get_meta_item( 'source' ), 'Unclaimed manifest abilities remain package-provided.' );
+		} finally {
+			remove_action( 'wp_abilities_api_init', $host_registrar, 20 );
+			if ( array() !== $saved_late_hooks ) {
+				$init_hook->callbacks[99] = $saved_late_hooks;
+			} else {
+				unset( $init_hook->callbacks[99] );
+			}
+			$deferred->setValue( null, $saved_deferred_map );
+
+			// Restore the settled registry for the following suites.
+			self::open_fresh_init_window();
+			Registrar::register_all();
+			self::silence_notices(
+				static function (): void {
+					WP_Abilities_Registry::get_instance();
+				}
+			);
+			self::reset_wrong_usage();
+		}
 	}
 }

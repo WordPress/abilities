@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file. The format 
 
 - Exclude test, tooling, configuration, and repository meta files from distributed package archives via `.gitattributes` ([issue #56](https://github.com/WordPress/abilities/issues/56)).
 
+### Fixed
+
+- Queue deferred `wp_abilities_api_init` ability registrations in `Registrar::register_all()` and `Registrar::register()` at priority `99` (instead of default `10`) so core, host, and plugin registrars claim manifest names first and Gate 2 yields without conflict ([issue #63](https://github.com/WordPress/abilities/issues/63)).
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

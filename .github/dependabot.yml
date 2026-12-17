@@ -17,3 +17,12 @@ updates:
     groups:
       composer-dev:
         dependency-type: development
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: increase
+    groups:
+      npm-dev:
+        dependency-type: development
