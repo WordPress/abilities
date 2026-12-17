@@ -304,6 +304,28 @@ final class Manifest {
 				'proposal'       => 'https://github.com/WordPress/ai/pull/1105',
 			),
 			/*
+			 * Introspects the Application Password authenticating the current request,
+			 * mirroring core's `/wp/v2/users/me/application-passwords/introspect`
+			 * endpoint.
+			 *
+			 * Tier: experimental, incubating under the `core-experimental/` prefix — the
+			 * proposal below links the initial discussion in WordPress/abilities#17,
+			 * and the ability has NOT landed in core (`core_since` stays null and flips
+			 * when core lands it), so its name and schema carry no promises yet
+			 * (NAME-LIFECYCLE.md).
+			 */
+			'core-experimental/application-password-introspect' => array(
+				'name'           => 'core-experimental/application-password-introspect',
+				'class'          => Users\Application_Password_Introspect::class,
+				'category'       => 'user',
+				'tier'           => self::TIER_EXPERIMENTAL,
+				'min_wp_version' => '6.9',
+				'core_since'     => null,
+				'requires'       => array(),
+				'renamed_from'   => null,
+				'proposal'       => 'https://github.com/WordPress/abilities/issues/17#issuecomment-7341629168',
+			),
+			/*
 			 * The terms query below is a faithful port of WordPress/ai PR #1099
 			 * (author @jorgefilipecosta).
 			 *

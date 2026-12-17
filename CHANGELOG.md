@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased] - TBD
 
+### Added
+
+- Add the experimental `core-experimental/application-password-introspect` ability to inspect the Application Password authenticating the current request ([#17](https://github.com/WordPress/abilities/issues/17)).
+
 ### Fixed
 
 - Queue deferred `wp_abilities_api_init` ability registrations in `Registrar::register_all()` and `Registrar::register()` at priority `99` (instead of default `10`) so core, host, and plugin registrars claim manifest names first and Gate 2 yields without conflict ([issue #63](https://github.com/WordPress/abilities/issues/63)).
