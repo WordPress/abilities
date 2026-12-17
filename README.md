@@ -27,8 +27,8 @@ bootstraps itself.
 | Component | Role |
 |---|---|
 | `Manifest` | Static inventory of the abilities that exist — name, class, category, tier, version floors, requirements, lineage. *What exists* is data. *When it's on* is consumer policy. |
-| `Registrar` | Opt-in registration through the Abilities API: `Registrar::register_all()` or `Registrar::register( $name )`. Idempotent, timing-aware (`wp_abilities_api_init` or later), version-gated, and provenance-stamping (`meta['source']`, `meta['package_version']`, `meta['stability']`). |
-| `Abstract_Core_Ability` | Base class every ability extends. Abilities are written core-landing-ready: self-contained, closures for callbacks, core coding style, text domain `default`, no plugin helpers, no AI plumbing. |
+| `Registrar` | Opt-in registration through the Abilities API: `Registrar::register_all()` or `Registrar::register( $name )`. Idempotent, timing-aware (`wp_abilities_api_init` at priority 99, or immediately if already fired), version-gated, and merges manifest provenance (`meta['stability']`, `meta['renamed_from']`). |
+| `Abstract_Core_Ability` | Base class every ability extends. Stamps package provenance (`meta['source']`, `meta['package_version']`). Abilities are written core-landing-ready: self-contained, closures for callbacks, core coding style, text domain `default`, no plugin helpers, no AI plumbing. |
 
 The Registrar skips any ability that core already provides (`wp_has_ability()`),
 so the same package copy is safe on older and newer WordPress alike. It also
@@ -67,7 +67,7 @@ package has no opinion.)*
      ```php
      // Plugin file scope, before anything touches the package's classes.
      require_once __DIR__ . '/vendor/wordpress/abilities/wordpress-abilities-loader.php';
-     wordpress_abilities_register( '0.2.0', __DIR__ . '/vendor/wordpress/abilities' );
+     wordpress_abilities_register( 'X.Y.Z', __DIR__ . '/vendor/wordpress/abilities' ); // Match the bundled Manifest::VERSION.
      ```
 
      - **Newest wins.** Every bundled copy registers the same way; a single
@@ -95,19 +95,21 @@ package has no opinion.)*
        `require` of the loader, nothing about the above applies; item 1
        here remains the entire contract.
 
-     *(Spike draft from branch `spike/loader-arbitration`, pending review —
-     the loader contract is proven by
-     `tools/loader-spike/test-loader.php` on that branch.)*
+     *(The loader contract is exercised by
+     `php tools/loader-spike/test-loader.php`.)*
 2. **Register on your own gating and timing** — call
    `Registrar::register_all()` or `Registrar::register( 'core/content-query' )`
    as early as your plugin has the API, typically at plugin load; the
-   Registrar is timing-aware and defers the registrations to
-   `wp_abilities_api_init` itself. One timing constraint: the Registrar
-   declares the manifest categories during `wp_abilities_api_categories_init`,
-   which fires *before* `wp_abilities_api_init` — so on hosts that lack
-   those categories (WordPress < 7.2), the first Registrar call must
-   precede the registry boot, i.e. before anything calls an abilities API
-   function. What exists is the manifest; **when it's on is your policy**.
+   Registrar is timing-aware and defers registrations to
+   `wp_abilities_api_init` at priority `99` (so core, host, and plugin
+   registrars at earlier priorities claim names first). One timing constraint:
+   the Registrar declares the manifest categories during
+   `wp_abilities_api_categories_init`, which fires *before*
+   `wp_abilities_api_init` — so on any host that lacks a manifest category
+   (such as `media`, or `content` on WordPress < 7.2), the first Registrar
+   call must precede the registry boot, i.e. before anything calls an
+   abilities API function. What exists is the manifest; **when it's on is
+   your policy**.
 3. **Ship `vendor/` in your distribution** — don't require end-users to run
    Composer.
 
@@ -133,23 +135,28 @@ Full rules, the promotion path, and the rename protocol are in
 
 ### Current abilities
 
+[`src/Manifest.php`](src/Manifest.php) is the canonical inventory.
+
 | Name | Tier | Category | Notes |
 |---|---|---|---|
-| `core/get-site-info` | core | site | Reads site settings, optionally limited to selected fields. Requires `manage_options`. |
-| `core/get-user-info` | core | user | Reads the signed-in user's own profile. The 6.9 package copy is excluded from REST. |
-| `core/get-environment-info` | core | site | Reads the runtime and database versions and the WordPress environment type. Requires `manage_options`. |
-| `core/content-query` | core | content | Backport of the readonly content query ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on 6.9–7.1 the package serves it under the same name. Requires the `show_in_abilities` support feature (polyfilled where core lacks it). |
-| `core/settings-get` | core | site | Backport of the readonly settings get ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on 6.9–7.1 the package serves it under the same name. Requires the `setting_show_in_abilities` support feature (polyfilled where core lacks it: core's own settings are flagged and registered before the ability reads them, as on 7.2). |
-| `core/users-query` | core | user | Backport of the readonly users query ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on 6.9–7.1 the package serves it under the same name. Needs no support feature beyond the Abilities API. |
+| `core/get-site-info` | core | site | Backport of the WordPress 6.9 ability (`core_since: 6.9`). Reads site settings, optionally limited to selected fields. Requires `manage_options`. |
+| `core/get-user-info` | core | user | Backport of the WordPress 6.9 ability (`core_since: 6.9`). Reads the signed-in user's own profile. The 6.9 package copy is excluded from REST. |
+| `core/get-environment-info` | core | site | Backport of the WordPress 6.9 ability (`core_since: 6.9`). Reads the runtime and database versions and the WordPress environment type. Requires `manage_options`. |
+| `core/content-query` | core | content | Backport of the readonly content query ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on older supported WordPress versions the package serves it under the same name. Requires the `show_in_abilities` support feature (polyfilled where core lacks it). |
+| `core/settings-get` | core | site | Backport of the readonly settings get ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on older supported WordPress versions the package serves it under the same name. Requires the `setting_show_in_abilities` support feature (polyfilled where core lacks it: core's own settings are flagged and registered before the ability reads them, as on 7.2). |
+| `core/users-query` | core | user | Backport of the readonly users query ability landed in WordPress core 7.2 (`core_since: 7.2`). On 7.2+ core provides it and the Registrar skips it; on older supported WordPress versions the package serves it under the same name. Needs no support feature beyond the Abilities API. |
 | `core-experimental/content-create` | experimental | content | Port of the content create ability from [WordPress/ai PR #1025](https://github.com/WordPress/ai/pull/1025) (`core_since: null` — flips to tier `core` when it lands in WordPress core; incubating under the `core-experimental/` prefix until then, with the 0.1.0 `core/` names recorded under `renamed_from`). Creates posts of types exposed to abilities under the field names `core/content-query` returns. |
 | `core-experimental/content-update` | experimental | content | Port of the content update ability from [WordPress/ai PR #1025](https://github.com/WordPress/ai/pull/1025) (`core_since: null` — flips to tier `core` when it lands in WordPress core; incubating under the `core-experimental/` prefix until then, with the 0.1.0 `core/` names recorded under `renamed_from`). Updates a post by ID; fields left out keep their current values. |
 | `core-experimental/content-delete` | experimental | content | Port of the content delete ability from [WordPress/ai PR #1025](https://github.com/WordPress/ai/pull/1025) (`core_since: null` — flips to tier `core` when it lands in WordPress core; incubating under the `core-experimental/` prefix until then, with the 0.1.0 `core/` names recorded under `renamed_from`). Trashes a post by ID, or deletes it permanently with `force`. |
-| `core-experimental/media-query` | experimental | media | Port of the read-only media query ability from [WordPress/ai PR #1098](https://github.com/WordPress/ai/pull/1098) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Reads media library items — a single item by ID, or a paginated filtered collection (`media`/`total`/`total_pages`) with totals; `fields` picks a subset, and raw fields require edit access. Uses the package-authored `media` category (core has no equivalent to copy). |
+| `core-experimental/media-query` | experimental | media | Port of the read-only media query ability from [WordPress/ai PR #1098](https://github.com/WordPress/ai/pull/1098) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Reads media library items — a single item by ID, or a paginated filtered collection (`media`/`total`/`total_pages`) with totals; `fields` picks a subset, and raw fields require edit access. Uses the package-authored `media` category. |
 | `core-experimental/media-upload` | experimental | media | Port of the media upload ability from [WordPress/ai PR #1104](https://github.com/WordPress/ai/pull/1104) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Uploads a file from base64 `data` + `filename` (with attachment fields), or downloads an image from a `url` (parent post only). Returns the new item in the edit context; `fields` picks a subset. Requires `upload_files`; the parent and author are named-field checks. A URL upload downloads from another site (`open_world: true`), capped at the site's upload size. Uses the package-authored `media` category. |
 | `core-experimental/media-update` | experimental | media | Port of the media update ability from [WordPress/ai PR #1104](https://github.com/WordPress/ai/pull/1104) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Updates a media item by ID with the same attachment fields (the status is validated against the attachment, so `inherit` can be kept); fields left out keep their values. Returns the updated item in the edit context. Requires edit access to the item (`edit_post` for attachments, via the same projection `core-experimental/media-query` reads with). |
 | `core-experimental/media-delete` | experimental | media | Port of the media delete ability from [WordPress/ai PR #1104](https://github.com/WordPress/ai/pull/1104) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Trashes a media item by ID (an error unless the site enables media trash), or deletes it and its files permanently with `force`, returning the item under `previous`. Requires `delete_post` for attachments; the capability is re-checked just before removal. |
 | `core-experimental/settings-update` | experimental | site | Port of the settings update ability from [WordPress/ai PR #764](https://github.com/WordPress/ai/pull/764) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Updates only the settings `core/settings-get` reads — every setting except `url` and `email` (read-only, and unregistered by the ability when all of them are read-only) — via a map of setting name to new value; `null` resets a setting with a registered default to it (a setting without one refuses `null`); every check (sanitize, privacy policy, stored value) runs before any write, so an error leaves every setting unchanged; the answer holds only the updated settings. Requires `manage_options`; the privacy policy page additionally requires `manage_privacy_options`. |
-| `core-experimental/terms-query` | experimental | content | Port of the read-only terms query ability from [WordPress/ai PR #1099](https://github.com/WordPress/ai/pull/1099) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Reads terms of the taxonomies exposed to abilities via `show_in_abilities` (polyfilled: no currently supported core declares the taxonomy flag yet) — a single term by ID (optionally guarded by `taxonomy`) or by `taxonomy` + `slug`, or a paginated filtered collection (`terms`/`total`/`total_pages`) covering search, include, exclude, hierarchical `parent`, `post`, and `hide_empty`; `fields` picks a subset (the ID always included, `parent` for hierarchical taxonomies only). Requires an authenticated user; a missing or hidden term is denied like an unreadable one. Served through the GET run route, like the other read abilities. |
+| `core-experimental/user-create` | experimental | user | Port of the user create ability from [WordPress/ai PR #1105](https://github.com/WordPress/ai/pull/1105) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Creates a user with username, email, and optional profile/role fields (generates a password and sends a setup link if omitted); returns the created user in the `core/users-query` shape (`fields` picks a subset). Requires `create_users` (and `promote_users` when setting roles). |
+| `core-experimental/user-update` | experimental | user | Port of the user update ability from [WordPress/ai PR #1105](https://github.com/WordPress/ai/pull/1105) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Updates a user by ID (username cannot be changed); fields left out keep their values. Returns the updated user in the `core/users-query` shape (`fields` picks a subset). Requires `edit_user` (or `promote_user` when updating only roles). |
+| `core-experimental/user-delete` | experimental | user | Port of the user delete ability from [WordPress/ai PR #1105](https://github.com/WordPress/ai/pull/1105) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Permanently deletes a user by ID (users cannot be trashed; not supported on multisite, and users cannot delete themselves). `reassign` takes a target user ID or `false` to delete/trash the user's posts; returns the deleted user in the `core/users-query` shape. Requires `delete_user`. |
+| `core-experimental/terms-query` | experimental | content | Port of the read-only terms query ability from [WordPress/ai PR #1099](https://github.com/WordPress/ai/pull/1099) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Reads terms of the taxonomies exposed to abilities via `show_in_abilities` (polyfilled where core lacks it) — a single term by ID (optionally guarded by `taxonomy`) or by `taxonomy` + `slug`, or a paginated filtered collection (`terms`/`total`/`total_pages`) covering search, include, exclude, hierarchical `parent`, `post`, and `hide_empty`; `fields` picks a subset (the ID always included, `parent` for hierarchical taxonomies only). Requires an authenticated user; a missing or hidden term is denied like an unreadable one. Served through the GET run route, like the other read abilities. |
 | `core-experimental/term-create` | experimental | content | Port of the term create ability from [WordPress/ai PR #1103](https://github.com/WordPress/ai/pull/1103) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Creates a term in a taxonomy exposed to abilities via `show_in_abilities` (the same taxonomies `core-experimental/terms-query` reads — taxonomy opt-in governs the writes too): takes a `taxonomy` and a `name`, plus optional `slug`, `description`, and `parent` (hierarchical taxonomies only). Returns the created term in the `core-experimental/terms-query` shape; `fields` picks the subset. `edit_terms` is the floor in a hierarchical taxonomy, `assign_terms` in a flat one, so a contributor can create tags without touching categories. |
 | `core-experimental/term-update` | experimental | content | Port of the term update ability from [WordPress/ai PR #1103](https://github.com/WordPress/ai/pull/1103) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Updates a term by `id` with the same fields, which keep their values when left out; `taxonomy` is an optional guard, and a term outside it is denied like a missing one. Returns the updated term in the `core-experimental/terms-query` shape; `fields` picks the subset. Requires `edit_term` for the term. |
 | `core-experimental/term-delete` | experimental | content | Port of the term delete ability from [WordPress/ai PR #1103](https://github.com/WordPress/ai/pull/1103) (`core_since: null` — flips to tier `core` when it lands in WordPress core). Deletes a term by `id`; terms cannot be trashed, so **`force` must be true** — a non-forced call answers `terms_trash_not_supported` (501). Returns `{ deleted, previous }`, the deleted term in the `core-experimental/terms-query` shape; `fields` picks the subset. Requires `delete_term` for the term; the default category is not deleted (core's capability mapping denies it, and `wp_delete_term()` refuses it), and the `taxonomy` input is an optional guard like on update. |
@@ -159,9 +166,10 @@ Full rules, the promotion path, and the rename protocol are in
 ```bash
 composer install
 composer run lint:phpcs      # WordPress core coding standards, text domain 'default'
-composer run lint:phpstan    # PHPStan + phpstan-wordpress
-composer test                # PHPUnit (requires local WP tests; see CONTRIBUTING.md for wp-env)
+composer run lint:phpstan    # PHPStan + phpstan-wordpress (full suite + PHP 7.4 runtime config)
 composer run verify:manifest # tier/prefix and manifest consistency rules
+composer run verify:coreify  # coreify round-trip check for tier-core backports
+composer test                # PHPUnit (requires local WP tests; see CONTRIBUTING.md for wp-env)
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md#local-workflow) for the `wp-env` test commands and full local workflow before opening a pull request. Because `wordpress/abilities` is a Composer library rather than a plugin, use the test bridge plugin in [`tools/wordpress-abilities-bridge/`](tools/wordpress-abilities-bridge/README.md) (local testing only) to try the abilities on a local WordPress 6.9+ site.

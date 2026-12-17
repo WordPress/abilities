@@ -16,8 +16,7 @@ integrations — for good.
 ### Promotion path
 
 Iteration happens under `core-experimental/`; landing in core is a mechanical pipeline, not a
-rewrite. Worked example, `core-experimental/post-update` (a planned write ability, not yet
-shipped):
+rewrite. Worked example (hypothetical ability `core-experimental/post-update`):
 
 1. **Incubate:** `core-experimental/post-update` iterates and gets tested through the MCP
    adapter against real tasks. Names and schema may still change freely.

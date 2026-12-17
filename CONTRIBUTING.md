@@ -43,12 +43,13 @@ canonical ability.
   records the package version that introduced the symbol. While developing
   unreleased changes, write the placeholder `@since n.e.x.t`; the release
   sweep resolves it to the release version (see the Releasing checklist).
-- **Coreified backport files** (`Content_Query`, `Settings_Get`,
-  `Users_Query`, `Abstract_Content_Write`). `@since` mirrors upstream
-  WordPress core provenance and never carries a package version. A
-  placeholder there (`x.x.x` or `n.e.x.t`) means the upstream source was
-  still pre-release; resolve it against the core fixture when upstream
-  settles its version, not with the package version at release time.
+- **Coreified backport files** (class-based core backports generated via
+  `tools/coreify.php` — e.g. `Content_Query`, `Settings_Get`, `Users_Query` —
+  plus `Abstract_Content_Write`). `@since` mirrors upstream WordPress core
+  provenance and never carries a package version. A placeholder there (`x.x.x`
+  or `n.e.x.t`) means the upstream source was still pre-release; resolve it
+  against the core fixture when upstream settles its version, not with the
+  package version at release time.
 
 The package vintage of ability *names* lives in the manifest (tier,
 `min_wp_version`, `core_since`, `renamed_from`); docblocks do not duplicate
@@ -70,7 +71,8 @@ Every ability PR ships tests that:
 - cover **permission negative and positive on every gate path** — the
   request-level capability floor and any row/status-level checks — including
   fail-closed behavior on malformed or unknown input;
-- test `execute` against a mocked data provider.
+- test `execute` against WordPress in `wp-env` (using core test factories and
+  real registry state).
 
 Write abilities additionally document their annotations (`readonly`,
 `idempotent`, `destructive`) and their `required_capabilities` floor.
@@ -95,32 +97,30 @@ registration under the old name are **rejected** — no exceptions, ever.
 
 ## What CI checks
 
-- `phpcs` — core standards, text domain `default`.
-- `phpstan` — with phpstan-wordpress.
+- `php-lint` — PHP 7.4 syntax check (`php -l`) across shipped runtime files
+  (`src/` and `wordpress-abilities-loader.php`).
+- `phpcs` — WordPress-Core coding standards (text domain `default`) plus
+  `PHPCompatibilityWP` (`7.4-`) on shipped runtime code.
+- `phpstan` — PHPStan + `phpstan-wordpress` across both `phpstan.neon.dist`
+  (full suite) and `phpstan-src.neon.dist` (PHP 7.4 floor on runtime code).
 - `verify:manifest` (the `bin/verify-manifest.php` gate) + `ManifestTest` —
-  the §8.3 manifest rules from both runtimes: tier/prefix rules, name
-  uniqueness, rename lineage (`renamed_from` collides with no live name and
-  never renames to itself), class existence (`extends
-  Abstract_Core_Ability`), category single-sourcing, and version sync
-  (`Manifest::VERSION` is the single source of truth — composer.json
-  deliberately carries no version field. It may run ahead of the newest git
-  tag, so a release branch can bump it before the tag is cut, but must
-  never be older than that tag, or than the `0.1.0` seed when no tags
-  exist).
+  the manifest rules from both runtimes: tier/prefix rules, name uniqueness,
+  rename lineage (`renamed_from` collides with no live name and never renames
+  to itself), class existence (`extends Abstract_Core_Ability`), category
+  single-sourcing, and version sync (`Manifest::VERSION` is the single source
+  of truth — `composer.json` deliberately carries no version field. It may run
+  ahead of the newest git tag, so a release branch can bump it before the tag
+  is cut, but must never be older than that tag, or than the `0.1.0` seed when
+  no tags exist).
 - `verify:coreify` — the coreify round-trip gate (`tools/coreify.php
-  --check`), for every backport with a transform profile (the
-  `core/content-query`, `core/settings-get`, and `core/users-query` trunk
-  backports plus the `core/get-site-info`, `core/get-user-info`, and
-  `core/get-environment-info` 6.9 backports): reverse of the core fixture
-  followed by forward must reproduce the original core
-  file, and the reverse output must match the hand-port
-  (`src/Content/Content_Query.php`, `src/Settings/Settings_Get.php`,
-  `src/Users/Users_Query.php`), modulo whitespace and comments. A new
-  tier-core backport adds its profile to `PROFILES` in `tools/coreify.php`.
-- PHPUnit on both environments — WordPress trunk and latest stable. Both
-  ship the Abilities API in core (the 6.9+ support floor; stable pre-7.2
-  carries the real pre-7.2 API), so core-skip and backport paths are both
-  exercised against core-provided APIs on each environment.
+  --check`), for every backport declared in `PROFILES` in `tools/coreify.php`:
+  reverse of each core fixture followed by forward must reproduce the original
+  core file, and the reverse output must match the package file modulo
+  whitespace and comments. A new tier-core backport adds its profile to
+  `PROFILES` in `tools/coreify.php`.
+- PHPUnit across the configured `wp-env` matrix (see
+  [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — each `.wp-env.*.json`
+  environment exercises the suite against a core-provided Abilities API).
 
 ## Local workflow
 
@@ -149,7 +149,7 @@ npx wp-env start --config=.wp-env.trunk.json --update
 npx wp-env run tests-cli --config=.wp-env.trunk.json bash -c "cd wp-content/plugins/wordpress-abilities && vendor/bin/phpunit"
 ```
 
-Pass the same `--config` flag to every `wp-env` call (`start`, `run`, `stop`, `destroy`), because the repository has no default `.wp-env.json` and `run` re-resolves the environment from `--config`. Test against both `.wp-env.stable.json` and `.wp-env.trunk.json` before submitting a PR (`vendor/` comes from the host `composer install` mapped into `wp-content/plugins/wordpress-abilities`).
+Pass the same `--config` flag to every `wp-env` call (`start`, `run`, `stop`, `destroy`), because the repository has no default `.wp-env.json` and `run` re-resolves the environment from `--config`. Test against every configured `.wp-env.*.json` environment before submitting a PR (`vendor/` comes from the host `composer install` mapped into `wp-content/plugins/wordpress-abilities`).
 
 ### Trying the abilities on a local site
 
@@ -212,7 +212,7 @@ This issue is for tracking changes for the X.Y.Z release.  Target release date: 
 - [ ] Readme updates: Make any other readme changes as necessary in `README.md`.
 - [ ] Merge release PR: Make a non-fast-forward merge from your release branch to `main` (or merge the pull request).
 - [ ] Test: Check the [CI checks](https://github.com/WordPress/abilities/actions/workflows/ci.yml) are passing.  Only proceed if everything tests successfully.
-- [ ] Release: Create a [new release](https://github.com/WordPress/abilities/releases/new), naming the tag and the release with the new version number, and targeting the `main` branch.  Paste the changelog for the release from [`CHANGELOG.md`](https://github.com/WordPress/abilities/blob/main/CHANGELOG.md) into the body of the release and include a link to `[View all items closed in the milestone](https://github.com/WordPress/abilities/milestone/#?closed=1)`.  The release should now appear under [releases](https://github.com/WordPress/abilities/releases).
+- [ ] Release: Create a [new release](https://github.com/WordPress/abilities/releases/new), naming the tag and the release `vX.Y.Z` (with the `v` prefix), and targeting the `main` branch.  Paste the changelog for the release from [`CHANGELOG.md`](https://github.com/WordPress/abilities/blob/main/CHANGELOG.md) into the body of the release and include a link to `[View all items closed in the milestone](https://github.com/WordPress/abilities/milestone/#?closed=1)`.  The release should now appear under [releases](https://github.com/WordPress/abilities/releases).
 
 ## Post-release steps
 

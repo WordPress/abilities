@@ -25,13 +25,14 @@ are not probed outside `public_only`.
 Behaviors inherited verbatim from the upstream PR; intentional for parity
 until core decides otherwise:
 
-- `has_explicit_edit_fields()` is an exact match: submitting `fields` as
-  `['title']` does NOT count as an edit request.
-- `db_insert_error` and `db_update_error` are asymmetric (500 vs 400).
-- Drafts' slugs are uniquified against `publish`.
-- Deletion formats the post before deleting it.
-- `get_post_by_slug` is unreachable via the write schemas — a dead path kept
-  for parity with core.
+- `core-experimental/content-create` / `core-experimental/content-update` / `core-experimental/content-delete` (WordPress/ai PR #1025):
+  - `has_explicit_edit_fields()` is an exact match: submitting `fields` as
+    `['title']` does NOT count as an edit request.
+  - `db_insert_error` and `db_update_error` are asymmetric (500 vs 400).
+  - Drafts' slugs are uniquified against `publish`.
+  - Deletion formats the post before deleting it.
+  - `get_post_by_slug` is unreachable via the write schemas — a dead path kept
+    for parity with core.
 - `core-experimental/media-query` (WordPress/ai PR #1098):
   - A status the caller may not query reports `media_invalid_param` (with a
     400 status), not the ability framework's `ability_invalid_permissions` —
@@ -88,13 +89,10 @@ until core decides otherwise:
   - With `hide_empty`, empty parents of non-empty children appear in `terms`
     but not in `total` (the term query's count leaves them out), as the PR's
     output schema documents.
-  - The taxonomy `show_in_abilities` flag is absent from every currently
-    supported core (verified on 7.2-beta3 and 7.1: `WP_Taxonomy` does not
-    declare it, and core does not flag `category`/`post_tag`), so the
-    `taxonomy_show_in_abilities` polyfill marks them on both environment
-    branches of the matrix; a custom taxonomy's non-bool opt-in value (e.g.
-    `'yes'`) is not normalized to a bool, which the loose object-list match
-    and the ability's truthiness check read exactly like 7.2's bool cast.
+  - Wherever core does not declare `WP_Taxonomy::$show_in_abilities` or flag
+    `category`/`post_tag`, the `taxonomy_show_in_abilities` polyfill marks
+    them; a custom taxonomy's non-bool opt-in value (e.g. `'yes'`) is not
+    normalized to a bool, matching core's truthiness check.
 - `core-experimental/media-upload` / `core-experimental/media-update` / `core-experimental/media-delete` (WordPress/ai PR #1104):
   - Trashing an attachment requires the site to enable the media trash
     (`MEDIA_TRASH`): without it, a non-forced delete answers

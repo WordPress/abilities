@@ -41,13 +41,14 @@ Then activate **WordPress Abilities Bridge** in wp-admin → Plugins.
    anything boots the registry: this queues the Registrar's category
    declarations (only valid while `wp_abilities_api_categories_init`
    fires) and defers the ability registrations itself. A
-   `wp_abilities_api_init` priority-20 hook remains as the fallback for APIs
-   provided later in the boot; the registry is initialized eagerly on
-   `init` so registration happens deterministically.
+   `wp_abilities_api_init` priority-99 hook is added only as a fallback for
+   APIs provided after plugin load (matching the Registrar's deferred
+   priority); the registry is initialized eagerly on `init` so registration
+   happens deterministically.
 5. **Categories** — the Registrar declares the manifest-declared categories
-   (`site`, `user`, `content`, and `media`) on `wp_abilities_api_categories_init`
-   at priority 20; no category backfill is carried here. To own category
-   registration yourself:
+   (see [`Categories`](../../src/Categories.php)) on
+   `wp_abilities_api_categories_init` at priority 20; no category backfill is
+   carried here. To own category registration yourself:
    `add_filter( 'wordpress_abilities_declare_categories', '__return_false' )`,
    then register them during the categories action.
 6. **Status**: an admin notice (manage_options) shows the resolved package
