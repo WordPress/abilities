@@ -3,7 +3,7 @@
 /**
  * Plugin Name:       WordPress Abilities Bridge
  * Description:       Test bridge for the wordpress/abilities package: autoloads the package from a local checkout and registers every manifest ability at plugin load. Local testing only.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least:  6.9
  * Requires PHP:      7.4
  * Author:            WordPress Core AI Team
@@ -32,7 +32,7 @@
  *    anything boots the registry — so the Registrar can queue its
  *    manifest-category declarations (only valid while
  *    wp_abilities_api_categories_init fires) and defer the ability
- *    registrations itself. A wp_abilities_api_init priority-20 hook
+ *    registrations itself. A wp_abilities_api_init priority-99 hook
  *    remains as the fallback for APIs provided later in the boot. The
  *    registry is also initialized eagerly on init so registration happens
  *    deterministically, regardless of who first touches the registry.
@@ -133,14 +133,17 @@ if (function_exists('wp_register_ability')) {
  * registrations itself. The api_init hook below is the fallback for APIs
  * provided later in the boot.
  */
+$wp_abilities_bridge_registered_at_load = false;
 if (function_exists('wp_register_ability') && class_exists('WordPress\Abilities\Registrar')) {
 	WordPress\Abilities\Registrar::register_all();
+	$wp_abilities_bridge_registered_at_load = true;
 }
 
 /**
- * Fallback registration for APIs provided after plugin load; the primary
- * call happens at plugin load, so this is an idempotent no-op there.
- * Priority 20 keeps it after core's own ability registrations at 10.
+ * Fallback registration for APIs provided after plugin load. Skipped when
+ * plugin-load registration already queued deferred registration so this hook
+ * does not defeat the Registrar's late priority, and hooked at priority 99
+ * to match it when the API loads later.
  */
 function wp_abilities_bridge_register_abilities()
 {
@@ -149,7 +152,9 @@ function wp_abilities_bridge_register_abilities()
 	}
 	WordPress\Abilities\Registrar::register_all();
 }
-add_action('wp_abilities_api_init', 'wp_abilities_bridge_register_abilities', 20);
+if (! $wp_abilities_bridge_registered_at_load) {
+	add_action('wp_abilities_api_init', 'wp_abilities_bridge_register_abilities', 99);
+}
 
 /**
  * Initializes the abilities registry eagerly on init, so registration runs

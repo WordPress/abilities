@@ -59,6 +59,7 @@
  * else runs.
  *
  * @package WordPress\Abilities
+ * @since 0.1.0
  */
 
 if ( ! function_exists( 'wordpress_abilities_register' ) ) {

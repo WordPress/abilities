@@ -32,6 +32,7 @@ use WordPress\Abilities\Support\Features;
  * category (7.2+ core, a trunk-snapshot API, or the consumer itself), and a
  * consumer filter can decline the package's declarations entirely:
  * {@see CATEGORIES_FILTER}.
+ * @since 0.1.0
  */
 final class Registrar {
 
@@ -60,6 +61,18 @@ final class Registrar {
 	 * point before the categories action fires.
 	 */
 	private const CATEGORIES_FILTER = 'wordpress_abilities_declare_categories';
+
+	/**
+	 * Hook priority for deferred `wp_abilities_api_init` ability registrations.
+	 *
+	 * Runs after core's own registrations (default priority 10) and standard
+	 * host or plugin registrars so Gate 2 (`wp_has_ability()`) yields to them
+	 * automatically, while still leaving room for hooks that explicitly run
+	 * after the package.
+	 *
+	 * @var int
+	 */
+	private const DEFERRED_PRIORITY = 99;
 
 	/**
 	 * Abilities this process has registered, keyed by name.
@@ -99,8 +112,10 @@ final class Registrar {
 	 *
 	 * Safe to call before or after the `wp_abilities_api_init` action: when
 	 * the action has fired, registration happens immediately; otherwise it
-	 * is deferred to the action, guarded by a static flag so repeated calls
-	 * queue it only once. Double-consumption by two host plugins is safe.
+	 * is deferred to the action at priority 99 ({@see DEFERRED_PRIORITY}),
+	 * after core, host, and plugin registrars at earlier priorities, guarded
+	 * by a static flag so repeated calls queue it only once. Double-consumption
+	 * by two host plugins is safe.
 	 *
 	 * Also queues the Registrar-owned declarations of the manifest-declared
 	 * ability categories at priority 20 on `wp_abilities_api_categories_init`
@@ -162,7 +177,8 @@ final class Registrar {
 			'wp_abilities_api_init',
 			static function () use ( $args ): void {
 				self::register_eligible( $args );
-			}
+			},
+			self::DEFERRED_PRIORITY
 		);
 	}
 
@@ -174,10 +190,12 @@ final class Registrar {
 	 * category its ability needs.
 	 *
 	 * Also timing-aware: when the API action has not fired yet, the
-	 * registration is deferred to it, guarded per name so repeated calls
-	 * queue it only once, and false is returned for the current call. The return value describes availability, not authorship: true
-	 * when the ability is in the registry afterwards, including when core
-	 * already provides the same name and the package copy self-skips.
+	 * registration is deferred to it at priority 99 ({@see DEFERRED_PRIORITY}),
+	 * guarded per name so repeated calls queue it only once, and false is
+	 * returned for the current call. The return value describes availability,
+	 * not authorship: true when the ability is in the registry afterwards,
+	 * including when core already provides the same name and the package copy
+	 * self-skips.
 	 *
 	 * @param string               $name The manifest ability name.
 	 * @param array<string, mixed> $args The same selection policy as register_all(). Optional.
@@ -223,7 +241,8 @@ final class Registrar {
 			'wp_abilities_api_init',
 			static function () use ( $name, $entry, $args ): void {
 				self::try_register( $name, $entry, $args );
-			}
+			},
+			self::DEFERRED_PRIORITY
 		);
 
 		return false;

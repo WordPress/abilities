@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: `core/content-update` (port of WordPress/ai PR #1025).
+ * Tests: `core-experimental/content-update` (port of WordPress/ai PR #1025).
  *
  * @package WordPress\Abilities
  */
@@ -19,7 +19,7 @@ use WordPress\Abilities\Support\Features;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
- * Per-ability contract tests for `core/content-update`.
+ * Per-ability contract tests for `core-experimental/content-update`.
  */
 final class ContentUpdateTest extends TestCase {
 
@@ -83,7 +83,7 @@ final class ContentUpdateTest extends TestCase {
 	 * The registered instance, or null.
 	 */
 	private function get_registered(): ?object {
-		return WP_Abilities_Registry::get_instance()->get_registered( 'core/content-update' );
+		return WP_Abilities_Registry::get_instance()->get_registered( 'core-experimental/content-update' );
 	}
 
 	/**
@@ -204,7 +204,8 @@ final class ContentUpdateTest extends TestCase {
 		);
 		self::assertTrue( (bool) ( $meta['public'] ?? false ) );
 		self::assertSame( 'wordpress/abilities', $meta['source'] ?? null );
-		self::assertSame( Manifest::TIER_STABLE, $meta['stability'] ?? null );
+		self::assertSame( Manifest::TIER_EXPERIMENTAL, $meta['stability'] ?? null );
+		self::assertSame( 'core/content-update', $meta['renamed_from'] ?? null, 'The demoted ability records its previous core/ stable-tier name.' );
 
 		if ( method_exists( $ability, 'get_category' ) ) {
 			self::assertSame( 'content', $ability->get_category() );

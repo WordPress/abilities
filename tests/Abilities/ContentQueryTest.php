@@ -185,14 +185,18 @@ final class ContentQueryTest extends TestCase {
 		self::assertNotNull( $ability );
 		$meta = $ability->get_meta();
 
-		self::assertSame(
-			array(
-				'readonly'    => true,
-				'destructive' => false,
-				'idempotent'  => true,
-			),
-			$meta['annotations'] ?? null
+		$expected_annotations = array(
+			'readonly'    => true,
+			'destructive' => false,
+			'idempotent'  => true,
 		);
+		$annotations          = $meta['annotations'] ?? null;
+		if ( is_array( $annotations ) && array_key_exists( 'open_world', $annotations ) ) {
+			// Core 7.3+ (r65986) defaults `open_world` to null when undeclared.
+			$expected_annotations['open_world'] = null;
+		}
+
+		self::assertSame( $expected_annotations, $annotations );
 		self::assertTrue( (bool) ( $meta['public'] ?? false ) );
 		self::assertSame(
 			true,

@@ -31,7 +31,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * the users the current user may see, optionally filtered by IDs, slugs, usernames,
  * roles, or published-post authorship.
  *
- * @since x.x.x
+ * @since 7.2.0
  *
  * @access private
  */

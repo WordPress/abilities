@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: `core/content-delete` (port of WordPress/ai PR #1025).
+ * Tests: `core-experimental/content-delete` (port of WordPress/ai PR #1025).
  *
  * Runs under both wp-env matrix environments; the package copy registers in
  * both, so its provenance is asserted unconditionally.
@@ -21,7 +21,7 @@ use WordPress\Abilities\Support\Features;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
- * Per-ability contract tests for `core/content-delete`.
+ * Per-ability contract tests for `core-experimental/content-delete`.
  */
 final class ContentDeleteTest extends TestCase {
 
@@ -91,10 +91,10 @@ final class ContentDeleteTest extends TestCase {
 	}
 
 	/**
-	 * The registered `core/content-delete` instance, or null.
+	 * The registered `core-experimental/content-delete` instance, or null.
 	 */
 	private function get_registered(): ?object {
-		return WP_Abilities_Registry::get_instance()->get_registered( 'core/content-delete' );
+		return WP_Abilities_Registry::get_instance()->get_registered( 'core-experimental/content-delete' );
 	}
 
 	/**
@@ -208,7 +208,8 @@ final class ContentDeleteTest extends TestCase {
 		self::assertTrue( (bool) ( $meta['public'] ?? false ) );
 		self::assertTrue( (bool) ( $meta['show_in_rest'] ?? false ) );
 		self::assertSame( 'wordpress/abilities', $meta['source'] ?? null, 'The package copy provides the trio in both environments.' );
-		self::assertSame( Manifest::TIER_STABLE, $meta['stability'] ?? null );
+		self::assertSame( Manifest::TIER_EXPERIMENTAL, $meta['stability'] ?? null );
+		self::assertSame( 'core/content-delete', $meta['renamed_from'] ?? null, 'The demoted ability records its previous core/ stable-tier name.' );
 
 		if ( method_exists( $ability, 'get_category' ) ) {
 			self::assertSame( 'content', $ability->get_category() );

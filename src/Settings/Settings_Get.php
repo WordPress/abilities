@@ -17,7 +17,7 @@ use WordPress\Abilities\Abstract_Core_Ability;
  * a flat map of setting name to value. Only settings registered with a truthy
  * `show_in_abilities` argument are exposed.
  *
- * @since x.x.x
+ * @since 7.2.0
  *
  * @access private
  */

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: `core/content-create` (port of WordPress/ai PR #1025).
+ * Tests: `core-experimental/content-create` (port of WordPress/ai PR #1025).
  *
  * Runs under both wp-env matrix environments. Unlike `core/content-query`,
  * which core itself provides on trunk, the write trio is a filed proposal
@@ -25,7 +25,7 @@ use WordPress\Abilities\Support\Features;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
- * Per-ability contract tests for `core/content-create`.
+ * Per-ability contract tests for `core-experimental/content-create`.
  */
 final class ContentCreateTest extends TestCase {
 
@@ -105,10 +105,10 @@ final class ContentCreateTest extends TestCase {
 	}
 
 	/**
-	 * The registered `core/content-create` instance, or null.
+	 * The registered `core-experimental/content-create` instance, or null.
 	 */
 	private function get_registered(): ?object {
-		return WP_Abilities_Registry::get_instance()->get_registered( 'core/content-create' );
+		return WP_Abilities_Registry::get_instance()->get_registered( 'core-experimental/content-create' );
 	}
 
 	/**
@@ -263,7 +263,8 @@ final class ContentCreateTest extends TestCase {
 		self::assertTrue( (bool) ( $meta['public'] ?? false ) );
 		self::assertTrue( (bool) ( $meta['show_in_rest'] ?? false ) );
 		self::assertSame( 'wordpress/abilities', $meta['source'] ?? null, 'The package copy provides the trio in both environments.' );
-		self::assertSame( Manifest::TIER_STABLE, $meta['stability'] ?? null );
+		self::assertSame( Manifest::TIER_EXPERIMENTAL, $meta['stability'] ?? null );
+		self::assertSame( 'core/content-create', $meta['renamed_from'] ?? null, 'The demoted ability records its previous core/ stable-tier name.' );
 
 		if ( method_exists( $ability, 'get_category' ) ) {
 			self::assertSame( 'content', $ability->get_category() );

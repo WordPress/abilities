@@ -1,0 +1,19 @@
+# PHPStan check targeting the declared PHP 7.4 minimum for shipped runtime code.
+# Kept separate from phpstan.neon.dist because tests/ runs on PHPUnit 12.5 (PHP 8.3+).
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 5
+	phpVersion: 70400
+	paths:
+		- src
+		- wordpress-abilities-loader.php
+	stubFiles:
+		# Abilities API symbols (new in core trunk, not yet in phpstan-wordpress).
+		- .stubs/abilities-api.php
+		# get_registered_settings() as of 7.2 (phpstan-wordpress predates `show_in_abilities`).
+		- .stubs/option.php
+	scanFiles:
+		# PHP 8.x functions polyfilled by WordPress core (wp-includes/compat.php) below the 6.9 floor.
+		- .stubs/wp-compat.php

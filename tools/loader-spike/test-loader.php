@@ -35,9 +35,6 @@
  * and an invalid package root. Non-loader PHP errors (warnings, deprecations)
  * are captured and excluded from the notice assertions so the checks test
  * only what the loader emits.
- *
- * This is a SPIKE artifact: it lives on spike/loader-arbitration and lands
- * only if the human approves the loader.
  */
 
 error_reporting( E_ALL );

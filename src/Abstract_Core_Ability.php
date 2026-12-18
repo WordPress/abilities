@@ -22,6 +22,7 @@ use WP_Ability;
  *
  * All AI plumbing (prompt files, guideline injection, model preferences,
  * provider-specific filters) stays in the consuming plugin, never here.
+ * @since 0.1.0
  */
 abstract class Abstract_Core_Ability extends WP_Ability {
 
