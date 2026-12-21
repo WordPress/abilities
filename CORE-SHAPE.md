@@ -3049,6 +3049,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
 - `where.type` defaults to `comment`. This selects reader comments on posts whose type opts into `show_in_abilities`, including older comments stored with an empty type. It excludes editorial notes, reactions, pingbacks and trackbacks.
 - `where.status` defaults to `approved` for a list. With `where.ids`, it defaults to all statuses. Each result must be readable by the caller. A signed-in reader can look up their own held reply on a post they can read.
+- A user with `moderate_comments` can read held, spam and trashed comments on posts they can read, so they can find the comments to moderate. The REST comments endpoint does not allow this.
 - `author.name` is the name stored with the comment (`author_name` in REST). Guest authors have an `author.id` of `0`, and their name may be empty.
 - The query has no `where.author` filter or `author.slug` field. Author email and IP address are private.
 
@@ -3352,7 +3353,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ### `core/comment-update`
 
 - Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
-- `where.type` defaults to `comment`. The caller must be able to read the post and edit the reader comment (`edit_comment`, which the Comments screen checks for each row action). The same rule applies in every moderation status, and to a new `data.status`.
+- `where.type` defaults to `comment`. The caller must be able to read the post. `data.content` needs `edit_comment` on the comment. `data.status` needs `edit_comment` or `moderate_comments`, as in the REST comments endpoint. The same rules apply in every moderation status.
 - `data.content` and `data.status` can change. The author, post and parent stay the same. Repeating a call leaves the comment as it is, so sending the status it already has is not an error.
 - `data.status` moderates the comment: `approved`, `hold` or `spam`. To move a comment to the trash, use `core/comment-delete`.
 - A comment in the trash or in spam is restored by sending `data.status`. It is first restored as "Restore" and "Not Spam" do on the Comments screen, with the same hooks, and then given the status sent. Without `data.status` it stays where it is.
@@ -3503,7 +3504,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 
 ### `core/comment-delete`
 
-- `where.type` defaults to `comment`. The permission rule is the one of `core/comment-update`.
+- `where.type` defaults to `comment`. The permission rule is the one of `data.status` in `core/comment-update`.
 - Without `permanent`, the comment goes to the trash and keeps the status it had, so `core/comment-update` can restore it by sending `data.status`. With `permanent: true` it is deleted for good, also from the trash or spam.
 - When the trash is disabled on the site, only `permanent: true` works. A comment already in the trash gives `comment_already_trashed`.
 - Replies stay where they are when a comment goes to the trash. When it is deleted for good, its direct replies move up to its parent, as on the Comments screen.
