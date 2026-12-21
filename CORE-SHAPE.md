@@ -3049,6 +3049,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
 - `where.type` defaults to `comment`. This selects reader comments on posts whose type opts into `show_in_abilities`, including older comments stored with an empty type. It excludes editorial notes, reactions, pingbacks and trackbacks.
 - `where.status` defaults to `approved` for a list. With `where.ids`, it defaults to all statuses. Each result must be readable by the caller. A signed-in reader can look up their own held reply on a post they can read.
+- Filtering by a status other than `approved` needs `moderate_comments`, or a `where.post` that the caller can edit. So the totals count only comments the caller can read.
 - A user with `moderate_comments` can read held, spam and trashed comments on posts they can read, so they can find the comments to moderate. The REST comments endpoint does not allow this.
 - `author.name` is the name stored with the comment (`author_name` in REST). Guest authors have an `author.id` of `0`, and their name may be empty.
 - The query has no `where.author` filter or `author.slug` field. Author email and IP address are private.
@@ -3093,7 +3094,22 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 }
 ```
 
-**Example 3:** a subscriber asking for held comments
+**Example 3:** a moderator listing the comments held for review
+
+```jsonc
+// Input
+{ "where": { "status": [ "hold" ] }, "fields": [ "post", "author.name", "content.rendered" ] }
+
+// Output
+{
+  "items": [
+    { "id": 74, "post": 42, "author": { "name": "Tom" }, "content": { "rendered": "<p>The meeting is on Mondya.</p>" } }
+  ],
+  "pagination": { "total": 1, "total_pages": 1 }
+}
+```
+
+**Example 4:** a subscriber asking for held comments
 
 ```jsonc
 // Input
@@ -3356,7 +3372,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - `where.type` defaults to `comment`. The caller must be able to read the post. `data.content` needs `edit_comment` on the comment. `data.status` needs `edit_comment` or `moderate_comments`, as in the REST comments endpoint. The same rules apply in every moderation status.
 - `data.content` and `data.status` can change. The author, post and parent stay the same. Repeating a call leaves the comment as it is, so sending the status it already has is not an error.
 - `data.status` moderates the comment: `approved`, `hold` or `spam`. To move a comment to the trash, use `core/comment-delete`.
-- A comment in the trash or in spam is restored by sending `data.status`. It is first restored as "Restore" and "Not Spam" do on the Comments screen, with the same hooks, and then given the status sent. Without `data.status` it stays where it is.
+- `data.status` also takes `unspam` and `untrash`, as REST does. They put a comment in spam or in the trash back to the status it had before, as "Not Spam" and "Restore" do on the Comments screen, or to `hold` when that status is not known. `unspam` changes only a comment in spam, and `untrash` only a comment in the trash. Any other comment stays as it is. The output shows the status the comment has after the call.
+- `approved`, `hold` and `spam` also work on a comment in the trash or in spam, when the caller wants a given status. The comment is first restored as with `untrash` or `unspam`, with the same hooks, and then given that status. Without `data.status` it stays where it is.
 - Approving a comment notifies the post author, as on the Comments screen.
 - A comment on a post in the trash is not found. It comes back with the post, through `core/content-update`.
 
@@ -3384,11 +3401,11 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 { "id": 74, "status": "approved" }
 ```
 
-**Example 3:** restoring a comment from the trash and holding it for review
+**Example 3:** taking a held comment out of spam
 
 ```jsonc
 // Input
-{ "where": { "id": 80 }, "data": { "status": "hold" }, "fields": [ "status" ] }
+{ "where": { "id": 80 }, "data": { "status": "unspam" }, "fields": [ "status" ] }
 
 // Output
 { "id": 80, "status": "hold" }
@@ -3432,7 +3449,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "minProperties": 1,
       "properties": {
         "content": { "type": "string", "minLength": 1 },
-        "status": { "type": "string", "enum": [ "approved", "hold", "spam" ] }
+        "status": { "type": "string", "enum": [ "approved", "hold", "spam", "unspam", "untrash" ] }
       }
     },
     "fields": {
@@ -3505,7 +3522,7 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ### `core/comment-delete`
 
 - `where.type` defaults to `comment`. The permission rule is the one of `data.status` in `core/comment-update`.
-- Without `permanent`, the comment goes to the trash and keeps the status it had, so `core/comment-update` can restore it by sending `data.status`. With `permanent: true` it is deleted for good, also from the trash or spam.
+- Without `permanent`, the comment goes to the trash and keeps the status it had, so `core/comment-update` can restore it with `untrash`. With `permanent: true` it is deleted for good, also from the trash or spam.
 - When the trash is disabled on the site, only `permanent: true` works. A comment already in the trash gives `comment_already_trashed`.
 - Replies stay where they are when a comment goes to the trash. When it is deleted for good, its direct replies move up to its parent, as on the Comments screen.
 
