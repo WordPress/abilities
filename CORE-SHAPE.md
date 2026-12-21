@@ -25,8 +25,9 @@ This document is the source of truth for the shape of the core abilities: their 
 | [`core/comments-query`](#corecomments-query) | Proposed | content | `true` | `false` | `true` | `GET` |
 | [`core/comment-create`](#corecomment-create) | Proposed | content | `false` | `false` | `false` | `POST` |
 | [`core/comment-update`](#corecomment-update) | Proposed | content | `false` | `false` | `true` | `POST` |
+| [`core/comment-delete`](#corecomment-delete) | Proposed | content | `false` | `true` | `true` | `DELETE` |
 
-`destructive` is `true` for an ability that removes something: the four `delete` abilities, which remove an entity, and `core/settings-update`, where a `null` value deletes the stored value of a setting without a default. A `create` or any other `update` is `false`, although an update overwrites the values it is given and can have a wide effect, such as a new role in `core/user-update`. This is narrower than the definition in core, where `false` means "only additive updates". The reason is the REST method: `destructive` and `idempotent` together make the method `DELETE`, so an idempotent update marked destructive would have to be called with `DELETE`. `core/settings-update` and `core/user-delete` are not idempotent, so their method is `POST`.
+`destructive` is `true` for an ability that removes something: the five `delete` abilities, which remove an entity, and `core/settings-update`, where a `null` value deletes the stored value of a setting without a default. A `create` or any other `update` is `false`, although an update overwrites the values it is given and can have a wide effect, such as a new role in `core/user-update`. This is narrower than the definition in core, where `false` means "only additive updates". The reason is the REST method: `destructive` and `idempotent` together make the method `DELETE`, so an idempotent update marked destructive would have to be called with `DELETE`. `core/settings-update` and `core/user-delete` are not idempotent, so their method is `POST`.
 
 Errors are `WP_Error` objects. The `// Error` part of an example shows one as the REST response body (`code`, `message`, `data`); errors are not validated against the output schema.
 
@@ -3351,8 +3352,12 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 ### `core/comment-update`
 
 - Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
-- `where.type` defaults to `comment`. The caller must be able to read the post and edit the reader comment. The same rule applies in every moderation status.
-- Only `data.content` can change. Repeating the correction leaves the same text in place. The author, post, parent and moderation status stay the same.
+- `where.type` defaults to `comment`. The caller must be able to read the post and edit the reader comment (`edit_comment`, which the Comments screen checks for each row action). The same rule applies in every moderation status, and to a new `data.status`.
+- `data.content` and `data.status` can change. The author, post and parent stay the same. Repeating a call leaves the comment as it is, so sending the status it already has is not an error.
+- `data.status` moderates the comment: `approved`, `hold` or `spam`. To move a comment to the trash, use `core/comment-delete`.
+- A comment in the trash or in spam is restored by sending `data.status`. It is first restored as "Restore" and "Not Spam" do on the Comments screen, with the same hooks, and then given the status sent. Without `data.status` it stays where it is.
+- Approving a comment notifies the post author, as on the Comments screen.
+- A comment on a post in the trash is not found. It comes back with the post, through `core/content-update`.
 
 **Example 1:** correcting a typo in a held reply
 
@@ -3368,7 +3373,27 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 { "id": 74, "content": { "raw": "The meeting is on Monday." }, "status": "hold" }
 ```
 
-**Example 2:** an ID that belongs to an editorial note
+**Example 2:** approving the reply
+
+```jsonc
+// Input
+{ "where": { "id": 74 }, "data": { "status": "approved" }, "fields": [ "status" ] }
+
+// Output
+{ "id": 74, "status": "approved" }
+```
+
+**Example 3:** restoring a comment from the trash and holding it for review
+
+```jsonc
+// Input
+{ "where": { "id": 80 }, "data": { "status": "hold" }, "fields": [ "status" ] }
+
+// Output
+{ "id": 80, "status": "hold" }
+```
+
+**Example 4:** an ID that belongs to an editorial note
 
 ```jsonc
 // Input
@@ -3404,7 +3429,10 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
-      "properties": { "content": { "type": "string", "minLength": 1 } }
+      "properties": {
+        "content": { "type": "string", "minLength": 1 },
+        "status": { "type": "string", "enum": [ "approved", "hold", "spam" ] }
+      }
     },
     "fields": {
       "type": "array",
@@ -3468,6 +3496,89 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
     },
     "status": { "type": "string", "enum": [ "approved", "hold", "spam", "trash" ] },
     "link": { "type": "string", "format": "uri" }
+  }
+}
+```
+</details>
+
+### `core/comment-delete`
+
+- `where.type` defaults to `comment`. The permission rule is the one of `core/comment-update`.
+- Without `permanent`, the comment goes to the trash and keeps the status it had, so `core/comment-update` can restore it by sending `data.status`. With `permanent: true` it is deleted for good, also from the trash or spam.
+- When the trash is disabled on the site, only `permanent: true` works. A comment already in the trash gives `comment_already_trashed`.
+- Replies stay where they are when a comment goes to the trash. When it is deleted for good, its direct replies move up to its parent, as on the Comments screen.
+
+**Example 1:** trashing a comment
+
+```jsonc
+// Input
+{ "where": { "id": 74 } }
+
+// Over REST
+// DELETE /wp-json/wp-abilities/v1/abilities/core/comment-delete/run?input[where][id]=74
+
+// Output
+{ "outcome": "trashed" }
+```
+
+**Example 2:** deleting a spam comment for good
+
+```jsonc
+// Input
+{ "where": { "id": 81 }, "permanent": true }
+
+// Output
+{ "outcome": "deleted" }
+```
+
+**Example 3:** trashing the comment of example 1 again
+
+```jsonc
+// Input
+{ "where": { "id": 74 } }
+
+// Error
+{
+  "code": "comment_already_trashed",
+  "message": "The comment is already in the Trash. Set `permanent` to true to delete it.",
+  "data": { "status": 410 }
+}
+```
+
+<details>
+<summary><b>Input schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "where" ],
+  "properties": {
+    "where": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id" ],
+      "properties": {
+        "type": { "type": "string", "enum": [ "comment" ] },
+        "id": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "permanent": { "type": "boolean" }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Output schema</b></summary>
+
+```json
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "outcome" ],
+  "properties": {
+    "outcome": { "type": "string", "enum": [ "trashed", "deleted" ] }
   }
 }
 ```
