@@ -3049,7 +3049,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - Default `fields`: `id, type, post, parent, author.name, date, content.rendered, status`.
 - `where.type` defaults to `comment`. This selects reader comments on posts whose type opts into `show_in_abilities`, including older comments stored with an empty type. It excludes editorial notes, reactions, pingbacks and trackbacks.
 - `where.status` defaults to `approved` for a list. With `where.ids`, it defaults to all statuses. Each result must be readable by the caller. A signed-in reader can look up their own held reply on a post they can read.
-- Filtering by a status other than `approved` needs `moderate_comments`, or a `where.post` that the caller can edit. So the totals count only comments the caller can read.
+- Filtering by a status other than `approved` needs `moderate_comments`, or a `where.post` that the caller can edit.
+- In every query, the totals count only comments the caller can read.
 - A user with `moderate_comments` can read held, spam and trashed comments on posts they can read, so they can find the comments to moderate. The REST comments endpoint does not allow this.
 - `author.name` is the name stored with the comment (`author_name` in REST). Guest authors have an `author.id` of `0`, and their name may be empty.
 - The query has no `where.author` filter or `author.slug` field. Author email and IP address are private.
