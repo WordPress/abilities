@@ -3374,8 +3374,8 @@ Errors are `WP_Error` objects. The `// Error` part of an example shows one as th
 - `data.content` and `data.status` can change. The author, post and parent stay the same. Repeating a call leaves the comment as it is, so sending the status it already has is not an error.
 - `data.status` moderates the comment: `approved`, `hold` or `spam`. To move a comment to the trash, use `core/comment-delete`.
 - `data.status` also takes `unspam` and `untrash`, as REST does. They put a comment in spam or in the trash back to the status it had before, as "Not Spam" and "Restore" do on the Comments screen, or to `hold` when that status is not known. `unspam` changes only a comment in spam, and `untrash` only a comment in the trash. Any other comment stays as it is. The output shows the status the comment has after the call.
-- `approved`, `hold` and `spam` also work on a comment in the trash or in spam, when the caller wants a given status. The comment is first restored as with `untrash` or `unspam`, with the same hooks, and then given that status. Without `data.status` it stays where it is.
-- Approving a comment notifies the post author, as on the Comments screen.
+- `approved` and `hold` also work on a comment in the trash or in spam. The comment goes straight to that status, with the same hooks and cleanup as `untrash` or `unspam`, and does not pass through the status it had before. `spam` also works on a comment in the trash, as "Mark as spam" does on the Comments screen, and `unspam` then puts it back in the trash. Without `data.status` the comment stays where it is.
+- The post author is notified only when the comment ends up `approved`, as on the Comments screen.
 - A comment on a post in the trash is not found. It comes back with the post, through `core/content-update`.
 
 **Example 1:** correcting a typo in a held reply
