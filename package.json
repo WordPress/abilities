@@ -3,6 +3,6 @@
     "private": true,
     "license": "GPL-2.0-or-later",
     "devDependencies": {
-        "@wordpress/env": "12.3.0"
+        "@wordpress/env": "12.4.1"
     }
 }
