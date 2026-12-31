@@ -6,8 +6,9 @@
 # (bin/verify-manifest.php), the coreify round-trip acceptance gate
 # (tools/coreify.php --check), and a PHP 7.4 `php -l` syntax check on shipped
 # runtime files.
-# The phpunit job matrix boots both wp-env configs (.wp-env.trunk.json /
-# .wp-env.stable.json) and runs the suite inside each container.
+# The phpunit job matrix boots each wp-env config (.wp-env.trunk.json /
+# .wp-env.stable.json / .wp-env.6.9.json, the minimum supported WordPress) and
+# runs the suite inside each container.
 
 name: CI
 
@@ -145,7 +146,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wp: [trunk, stable]
+        wp: [trunk, stable, '6.9']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

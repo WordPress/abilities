@@ -983,7 +983,8 @@ abstract class Abstract_Media_Write extends Abstract_Core_Ability {
 				$request['caption'] = $image_meta['caption'];
 			}
 
-			if ( empty( $request['alt'] ) && trim( (string) $image_meta['alt'] ) ) {
+			// WordPress 6.9 does not read the alt text from the image.
+			if ( empty( $request['alt'] ) && trim( (string) ( $image_meta['alt'] ?? '' ) ) ) {
 				$alt = (string) $image_meta['alt'];
 			}
 		}

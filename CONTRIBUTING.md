@@ -135,7 +135,7 @@ composer test                # requires WP_TESTS_DIR or WP_PHPUNIT__TESTS_DIR; s
 
 ### Running the tests in wp-env
 
-`composer test` runs `phpunit` directly on the host, which requires a local WordPress core test suite pointed to by `WP_TESTS_DIR` or `WP_PHPUNIT__TESTS_DIR` (see `tests/bootstrap.php`). Locally and in CI, PHPUnit runs inside `wp-env` (pinned in `package.json`) using `.wp-env.stable.json` (latest stable WordPress) and `.wp-env.trunk.json` (WordPress trunk):
+`composer test` runs `phpunit` directly on the host, which requires a local WordPress core test suite pointed to by `WP_TESTS_DIR` or `WP_PHPUNIT__TESTS_DIR` (see `tests/bootstrap.php`). Locally and in CI, PHPUnit runs inside `wp-env` (pinned in `package.json`) using `.wp-env.stable.json` (latest stable WordPress), `.wp-env.trunk.json` (WordPress trunk) and `.wp-env.6.9.json` (WordPress 6.9, the minimum supported version):
 
 ```bash
 npm ci
@@ -147,6 +147,10 @@ npx wp-env run tests-cli --config=.wp-env.stable.json bash -c "cd wp-content/plu
 # WordPress trunk:
 npx wp-env start --config=.wp-env.trunk.json --update
 npx wp-env run tests-cli --config=.wp-env.trunk.json bash -c "cd wp-content/plugins/wordpress-abilities && vendor/bin/phpunit"
+
+# WordPress 6.9 (minimum supported version):
+npx wp-env start --config=.wp-env.6.9.json --update
+npx wp-env run tests-cli --config=.wp-env.6.9.json bash -c "cd wp-content/plugins/wordpress-abilities && vendor/bin/phpunit"
 ```
 
 Pass the same `--config` flag to every `wp-env` call (`start`, `run`, `stop`, `destroy`), because the repository has no default `.wp-env.json` and `run` re-resolves the environment from `--config`. Test against every configured `.wp-env.*.json` environment before submitting a PR (`vendor/` comes from the host `composer install` mapped into `wp-content/plugins/wordpress-abilities`).
