@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- Leave attachments out of `core-experimental/content-create`, `core-experimental/content-update` and `core-experimental/content-delete` on WordPress 7.3, as core's content abilities do ([issue #82](https://github.com/WordPress/abilities/issues/82)).
 - Queue deferred `wp_abilities_api_init` ability registrations in `Registrar::register_all()` and `Registrar::register()` at priority `99` (instead of default `10`) so core, host, and plugin registrars claim manifest names first and Gate 2 yields without conflict ([issue #63](https://github.com/WordPress/abilities/issues/63)).
 
 ## [0.2.0] - 2026-12-02

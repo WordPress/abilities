@@ -251,9 +251,22 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 	 * @return WP_Post_Type|null The post type object, or null when the post type is not exposed.
 	 */
 	protected function get_exposed_post_type( $post_type ): ?WP_Post_Type {
-		$post_type_object = is_string( $post_type ) ? get_post_type_object( $post_type ) : null;
+		$post_type_object = is_string( $post_type ) && 'attachment' !== $post_type ? get_post_type_object( $post_type ) : null;
 
 		return empty( $post_type_object->show_in_abilities ) ? null : $post_type_object;
+	}
+
+	/**
+	 * Returns the names of the post types exposed through the Abilities API.
+	 *
+	 * Attachments are never exposed: the media abilities handle them.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @return list<string> The post type names.
+	 */
+	protected function get_exposed_post_types(): array {
+		return array_values( array_diff( get_post_types( array( 'show_in_abilities' => true ) ), array( 'attachment' ) ) );
 	}
 
 	/**
@@ -1301,9 +1314,6 @@ abstract class Abstract_Content_Write extends Abstract_Core_Ability {
 		$force  = isset( $input['force'] ) && rest_is_boolean( $input['force'] ) && rest_sanitize_boolean( (string) $input['force'] );
 
 		$supports_trash = ( EMPTY_TRASH_DAYS > 0 );
-		if ( 'attachment' === $post->post_type ) {
-			$supports_trash = $supports_trash && constant( 'MEDIA_TRASH' ); // Read with constant(): the WordPress stubs do not define MEDIA_TRASH.
-		}
 
 		// If we're forcing, then delete permanently, returning the post as it was just before.
 		if ( $force ) {

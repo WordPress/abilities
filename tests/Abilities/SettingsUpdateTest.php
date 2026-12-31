@@ -479,7 +479,7 @@ final class SettingsUpdateTest extends TestCase {
 		$this->log_in_as( 'administrator' );
 		update_option( 'blogname', 'Original Name' );
 
-		$result = $this->update( array( 'default_ping_status' => null ) );
+		$result = $this->update( array( 'default_category' => null ) );
 
 		// The update input schema only grants null where a registered default exists, so
 		// the Abilities API rejects it before the execute callback runs: the observable

@@ -72,7 +72,7 @@ final class Content_Create extends Abstract_Content_Write {
 		 * Post types must be registered with `show_in_abilities` before the ability is
 		 * registered so they are included in its input schema.
 		 */
-		$post_types = array_values( get_post_types( array( 'show_in_abilities' => true ) ) );
+		$post_types = $this->get_exposed_post_types();
 
 		return $this->get_content_create_input_schema( $post_types );
 	}

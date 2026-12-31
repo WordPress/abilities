@@ -15,6 +15,7 @@ namespace WordPress\Abilities\Tests;
 use ReflectionClass;
 use WP_Error;
 use WP_Abilities_Registry;
+use WP_Post;
 use WordPress\Abilities\Manifest;
 use WordPress\Abilities\Registrar;
 use WordPress\Abilities\Support\Features;
@@ -47,6 +48,13 @@ final class ContentDeleteTest extends TestCase {
 	private array $post_ids = array();
 
 	/**
+	 * Whether attachments were exposed before a test changed it, or null.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $attachment_exposure = null;
+
+	/**
 	 * Fires the API init action once, then runs the Registrar post-init, so
 	 * tests read a settled registry, and loads the show_in_abilities polyfill
 	 * when the host core predates the feature.
@@ -67,9 +75,9 @@ final class ContentDeleteTest extends TestCase {
 	 * exposure flag, so each test builds a fresh data set.
 	 */
 	public function tear_down(): void {
-		$attachment_type = get_post_type_object( 'attachment' );
-		if ( $attachment_type && ! empty( $attachment_type->show_in_abilities ) ) {
-			$attachment_type->show_in_abilities = false;
+		if ( null !== $this->attachment_exposure ) {
+			get_post_type_object( 'attachment' )->show_in_abilities = $this->attachment_exposure; // @phpstan-ignore property.notFound (the property is declared on trunk hosts)
+			$this->attachment_exposure                              = null;
 		}
 		foreach ( $this->post_ids as $id ) {
 			wp_delete_post( (int) $id, true );
@@ -337,16 +345,15 @@ final class ContentDeleteTest extends TestCase {
 	}
 
 	/**
-	 * Post types without trash support (MEDIA_TRASH is off by default, so an
-	 * attachment qualifies) cannot be soft-deleted; they only report
-	 * `content_trash_not_supported`. The site-wide EMPTY_TRASH_DAYS = 0
-	 * variant is not testable here, as wp-env defines that constant.
+	 * Attachments stay out of the content abilities even when their post type is
+	 * exposed, as it is in core since 7.3: the media abilities handle them.
 	 */
-	public function test_delete_attachment_without_trash_support(): void {
+	public function test_delete_refuses_attachments(): void {
 		$this->create_users();
 		wp_set_current_user( $this->user_ids['editor'] );
 
 		$attachment_type                           = get_post_type_object( 'attachment' );
+		$this->attachment_exposure                 = ! empty( $attachment_type->show_in_abilities );
 		$attachment_type->show_in_abilities        = true; // @phpstan-ignore property.notFound (matches the polyfill's write; the property is declared on trunk hosts)
 		$attachment_id                             = (int) wp_insert_attachment(
 			array(
@@ -359,32 +366,15 @@ final class ContentDeleteTest extends TestCase {
 
 		$ability = $this->get_registered();
 		self::assertNotNull( $ability );
+		self::assertNotContains( 'attachment', $this->invoke_private( $ability, 'input_schema' )['properties']['type']['enum'] );
 
-		$result = $ability->execute( array( 'id' => $attachment_id ) );
-		$this->assert_wp_error( 'content_trash_not_supported', $result );
-		self::assertSame( 501, $result->get_error_data( 'content_trash_not_supported' )['status'] );
-
-		// A string force value also takes the unvalidated string-input path.
-		$forced = $this->execute_raw(
-			$ability,
-			array(
-				'id'    => (string) $attachment_id,
-				'force' => 'false',
-			)
+		$input = array(
+			'id'    => $attachment_id,
+			'force' => true,
 		);
-		$this->assert_wp_error( 'content_trash_not_supported', $forced );
-
-		self::assertSame( 'inherit', get_post( $attachment_id )->post_status, 'The attachment should survive an unsupported trash request.' );
-
-		$deleted = $this->execute_raw(
-			$ability,
-			array(
-				'id'    => (string) $attachment_id,
-				'force' => 'true',
-			)
-		);
-		self::assertNotInstanceOf( WP_Error::class, $deleted );
-		self::assertNull( get_post( $attachment_id ), 'A forced delete still works without trash support.' );
+		$this->assert_wp_error( 'ability_invalid_permissions', $ability->execute( $input ) );
+		$this->assert_wp_error( 'content_not_found', $this->execute_raw( $ability, $input ) );
+		self::assertInstanceOf( WP_Post::class, get_post( $attachment_id ), 'The attachment should not be deleted.' );
 	}
 
 	/**
